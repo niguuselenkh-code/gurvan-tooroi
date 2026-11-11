@@ -198,10 +198,37 @@ function DEFAULT_ROLES(){
   ];
 }
 
+function DEFAULT_HANDBOOK(){
+  const mk = (clause,title,text)=>({ id:uid(), clause, title, text });
+  return [
+    mk('8.1','Гадаад төрх — хувцас, гутал','Цэвэр, өөдгүй, үрчлээгүй хувцастай, ажлын онцлогт тохирсон аюулгүй, хөдөлгөөнд саад болохгүй хувцас, гутал өмсөнө (хаалттай хурууны, гулгадаггуй гутал заавал).'),
+    mk('8.2','Гадаад төрх — зохистой байдал','Хэт нарийн, нүцгэн, дэгдэмхий өнгө/бичигтэй, зочдод тохиромжгүй хувцас өмсөхийг хориглоно.'),
+    mk('8.3','Гадаад төрх — үс, хумс','Үс цэвэр, янзалгатай, нүүр рүү унжихгүй; хумс богино, цэвэр байна.'),
+    mk('8.4','Гадаад төрх — косметик, үнэт эдлэл','Хэт хурц, хүчтэй үнэртэй косметик хэрэглэхгүй; унжсан үнэт эдлэлийг хязгаарлана.'),
+    mk('11.1','Зочинтой харилцах — хүлээлгэхгүй байх','Зочныг хэзээ ч хүлээлгэхгүй — хүсэлт, шаардлагыг аль болох шуурхай хариулж, биелүүлнэ.'),
+    mk('11.2','Зочинтой харилцах — хэм хэмжээ','Зочинтой дулаан, энэрэнгүй харьцана, гэхдээ хэм хэмжээ, зай баримтална — хэт дотносохыг зөвшөөрөхгүй.'),
+    mk('11.3','Зочинтой харилцах — нууцлал','Зочдын хувийн мэдээлэл, эрүүл мэндийн байдал, өрөөний дугаар зэргийг бусдад задруулахгүй.'),
+    mk('13.1','Ажлын цагийн дэг журам — утас','Ажлын цагаар ажлын шаардлагагүй зорилгоор гар утас ашиглахгүй, ялангуяа зочны нүдний өмнө.'),
+    mk('13.2','Ажлын цагийн дэг журам — хоол/тамхи','Зочны өрөө, нийтийн эдэлбэр газарт хоол идэх, тамхи татахыг хориглоно.'),
+    mk('13.3','Ажлын байр цэвэр, эмх цэгцтэй','Ажлын цагаар шаардлагагүйгээр ажлын байрнаасаа хөндийрэхгүй; өөрийн ажлын байр, багаж хэрэглэлээ цэвэр, эмх цэгцтэй байлгана.'),
+    mk('14.1','Багийн дотоод харилцаа','Багийн гишүүдтэйгээ хүндэтгэлтэй, туслах бэлэн байдалтай харьцана; хурц үг хэллэг, доромжлол зөвшөөрөгдөхгүй.'),
+    mk('15.1','Тэвчихгүй зан үйл — хүлээлгэх','Зочныг хүлээлгэх, үйлчилгээг үл шалтгаангүйгээр хойшлуулах (ноцтой зөрчил).'),
+    mk('15.2','Тэвчихгүй зан үйл — дотносох','Зочинтой хэм хэмжээгүй дотносох, хувийн зааг зөрчих (ноцтой зөрчил).'),
+    mk('15.3','Тэвчихгүй зан үйл — доромжлол','Зочин, хамт олонд үг хэллэг, зан авираар дорд үзэх, доромжлох (ноцтой зөрчил).'),
+    mk('15.4','Тэвчихгүй зан үйл — нууц задруулах','Зочны нууц мэдээллийг зөвшөөрөлгүй дэлгэх (ноцтой зөрчил).'),
+    mk('15.5','Тэвчихгүй зан үйл — хулгай/залилан','Хулгай, залилан, ажил олгогчийн хөрөнгийг зөвшөөрөлгүй эдлэх (ажлаас халах үндэслэл).'),
+    mk('18.1','Хариуцлага — 1 дэх удаа','Амаар/бичгээр сануулга, KPI-д хасалтгүй.'),
+    mk('18.2','Хариуцлага — 2 дахь удаа','Бичгээр сануулга, KPI нийт оноог 5 нэгжээр хасна.'),
+    mk('18.3','Хариуцлага — 3 ба түүнээс дээш','KPI нийт оноог 10 нэгжээр хасна; шаардлагатай бол урамшуулал бүрэн хасагдаж, гэрээ цуцлахыг авч үзнэ.'),
+    mk('18.4','Ноцтой зөрчлийн хариуцлага','15 дугаар зүйлд заасан ноцтой зөрчил илэрвэл давтамжаас үл хамааран шууд 18.3-т заасан хариуцлага хэрэглэгдэнэ.'),
+  ];
+}
+
 function defaults(){
   return {
     roles: DEFAULT_ROLES(),
     serviceCriteria: DEFAULT_SERVICE_CRITERIA(),
+    handbook: DEFAULT_HANDBOOK(), // Хөдөлмөрийн дотоод журмаас түүсэн зүйл/заалтууд — KPI/зөрчлийн эшлэлд ашиглана
     config: {
       bonusPct:0.20,
       weights: { inspection:0.35, peer:0.15, service:0.20, quality:0.20, std:0.10 },
@@ -230,6 +257,7 @@ function migrate(s){
   const d = defaults();
   s.roles = Array.isArray(s.roles) && s.roles.length ? s.roles : d.roles;
   s.serviceCriteria = Array.isArray(s.serviceCriteria) && s.serviceCriteria.length ? s.serviceCriteria : d.serviceCriteria;
+  s.handbook = Array.isArray(s.handbook) && s.handbook.length ? s.handbook : d.handbook;
   s.config = Object.assign({}, d.config, s.config||{});
   s.config.weights = Object.assign({}, d.config.weights, (s.config&&s.config.weights)||{});
   s.config.retired = Object.assign({}, d.config.retired, (s.config&&s.config.retired)||{});
@@ -296,6 +324,12 @@ function violationsFor(staffId, ym){
   return S.violations.filter(v=>v.staffId===staffId && v.ym===ym);
 }
 function activeStaffList(){ return S.staff.filter(s=>s.active!==false); }
+
+/* Хөдөлмөрийн дотоод журмын зүйл/заалт — зөрчил, шалгуурыг эшлэхэд ашиглана */
+function handbookByClause(clause){ return S.handbook.find(h=>h.clause===clause); }
+function setHandbookField(id,field,v){ const h=S.handbook.find(x=>x.id===id); if(h) h[field]=v; save(); render(); }
+function addHandbookItem(){ S.handbook.push({ id:uid(), clause:'', title:'Шинэ зүйл', text:'' }); save(); render(); }
+function delHandbookItem(id){ S.handbook = S.handbook.filter(h=>h.id!==id); save(); render(); }
 
 /* Нэмэлт үйлчилгээ/захиалга — тэмдэглэл ЗӨВХӨН, цалин/KPI тооцоололд нөлөөлөхгүй */
 function extrasFor(staffId, ym){ return S.extras.filter(e=>e.staffId===staffId && e.ym===ym); }
@@ -623,6 +657,7 @@ const TABS = [
   {id:'peer', label:'🤝 Үнэлгээ'},
   {id:'inspection', label:'🔍 Гэнэтийн шалгалт'},
   {id:'violations', label:'⚠️ Зөрчил'},
+  {id:'handbook', label:'📜 Дотоод журам'},
   {id:'extras', label:'➕ Нэмэлт/Ирц'},
   {id:'payroll', label:'💰 Цалин'},
   {id:'summary', label:'📋 Нэгтгэл/Тайлан'},
@@ -648,6 +683,7 @@ function render(){
   else if(S.tab==='peer') html = renderPeer();
   else if(S.tab==='inspection') html = renderInspection();
   else if(S.tab==='violations') html = renderViolations();
+  else if(S.tab==='handbook') html = renderHandbook();
   else if(S.tab==='extras') html = renderExtras();
   else if(S.tab==='payroll') html = renderPayroll();
   else if(S.tab==='summary') html = renderSummary();
@@ -1127,6 +1163,10 @@ function renderViolations(){
         <option value="-5">2 дахь удаа (−5)</option>
         <option value="-10">3 ба түүнээс дээш (−10)</option>
       </select>
+      <select id="vClause">
+        <option value="">— Дотоод журмын зүйл (сонголтоор) —</option>
+        ${S.handbook.map(h=>`<option value="${escapeAttr(h.clause)}">${escapeAttr(h.clause)} — ${escapeAttr(h.title)}</option>`).join('')}
+      </select>
       <input type="text" id="vNote" placeholder="Тайлбар">
       <button onclick="addViolation()">+ Бүртгэх</button>
     </div>
@@ -1135,10 +1175,11 @@ function renderViolations(){
   h += `<div class="card"><h2>Энэ сарын зөрчлийн бүртгэл</h2>`;
   if(!rows.length) h += `<div class="muted">Энэ сар зөрчил бүртгэгдээгүй байна.</div>`;
   else{
-    h += `<table><tr><th>Ажилтан</th><th>Тайлбар</th><th>Хасалт</th><th></th></tr>`;
+    h += `<table><tr><th>Ажилтан</th><th>Журмын зүйл</th><th>Тайлбар</th><th>Хасалт</th><th></th></tr>`;
     rows.forEach(v=>{
       const st = staffById(v.staffId);
-      h += `<tr><td>${st?escapeAttr(st.name):'—'}</td><td>${escapeAttr(v.note)}</td><td>${v.deduction}</td>
+      const hb = v.clauseRef ? handbookByClause(v.clauseRef) : null;
+      h += `<tr><td>${st?escapeAttr(st.name):'—'}</td><td>${hb?escapeAttr(hb.clause+' — '+hb.title):'—'}</td><td>${escapeAttr(v.note)}</td><td>${v.deduction}</td>
         <td><button class="danger sm" onclick="delViolation('${v.id}')">✕</button></td></tr>`;
     });
     h += `</table>`;
@@ -1149,12 +1190,32 @@ function renderViolations(){
 function addViolation(){
   const staffId = document.getElementById('vStaff').value;
   const deduction = parseInt(document.getElementById('vDed').value,10);
+  const clauseRef = document.getElementById('vClause').value;
   const note = document.getElementById('vNote').value.trim() || '(тайлбаргүй)';
   if(!staffId) return;
-  S.violations.push({ id:uid(), staffId, ym:S.curYM, note, deduction });
+  S.violations.push({ id:uid(), staffId, ym:S.curYM, note, deduction, clauseRef: clauseRef||null });
   save(); render();
 }
 function delViolation(id){ S.violations = S.violations.filter(v=>v.id!==id); save(); render(); }
+
+/* ===================== HANDBOOK (ДОТООД ЖУРАМ) TAB ===================== */
+function renderHandbook(){
+  let h = `<div class="card no-print">
+    <div class="muted">Энэ хэсэг нь Хөдөлмөрийн дотоод журмаас KPI/зөрчилтэй шууд холбоотой зүйл, заалтуудыг эшлэлийн зориулалтаар жагсаасан. Зөрчил бүртгэхдээ эсвэл цалингаас хасалт хийхдээ аль зүйлд үндэслэж байгаагаа энэ жагсаалтаас сонгоно — хэрэгтэй бол "Зөрчил" табад шууд холбож бүртгэж болно. Бүрэн эхийг тусад нь бэлтгэсэн "Хөдөлмөрийн дотоод журам" баримт бичигт олно.</div>
+  </div>`;
+  h += `<div class="card">
+    <h2>Зүйл, заалтын жагсаалт</h2>
+    ${S.handbook.map(hb=>`
+      <div class="crit-row" style="align-items:flex-start;flex-wrap:wrap">
+        <input type="text" value="${escapeAttr(hb.clause)}" placeholder="Зүйл №" style="width:70px" onchange="setHandbookField('${hb.id}','clause',this.value)">
+        <input type="text" value="${escapeAttr(hb.title)}" placeholder="Гарчиг" style="width:200px" onchange="setHandbookField('${hb.id}','title',this.value)">
+        <button class="sec sm" onclick="delHandbookItem('${hb.id}')">✕</button>
+        <input type="text" value="${escapeAttr(hb.text)}" placeholder="Дэлгэрэнгүй заалт" style="width:100%;margin-top:4px" onchange="setHandbookField('${hb.id}','text',this.value)">
+      </div>`).join('')}
+    <button class="sec sm" onclick="addHandbookItem()">+ Зүйл нэмэх</button>
+  </div>`;
+  return h;
+}
 
 /* ===================== EXTRAS / LEAVE TAB ===================== */
 function renderExtras(){
@@ -1405,7 +1466,7 @@ function renderStaffReport(staffId){
     <h3>Гэнэтийн шалгалт</h3>
     ${!insps.length?`<div class="muted">Энэ сард шалгалт хийгдээгүй</div>`:`<table><tr><th>Огноо</th><th>Оноо</th><th>Тэмдэглэл</th></tr>${insps.map(i=>`<tr><td>${i.date}</td><td>${inspectionScore(i).toFixed(0)}%</td><td>${escapeAttr(i.note)}</td></tr>`).join('')}</table>`}
     <h3>Зөрчил</h3>
-    ${!viols.length?`<div class="muted">Энэ сард зөрчил бүртгэгдээгүй</div>`:`<table><tr><th>Тайлбар</th><th>Хасалт</th></tr>${viols.map(v=>`<tr><td>${escapeAttr(v.note)}</td><td>${v.deduction}</td></tr>`).join('')}</table>`}
+    ${!viols.length?`<div class="muted">Энэ сард зөрчил бүртгэгдээгүй</div>`:`<table><tr><th>Журмын зүйл</th><th>Тайлбар</th><th>Хасалт</th></tr>${viols.map(v=>{const hb=v.clauseRef?handbookByClause(v.clauseRef):null; return `<tr><td>${hb?escapeAttr(hb.clause+' — '+hb.title):'—'}</td><td>${escapeAttr(v.note)}</td><td>${v.deduction}</td></tr>`;}).join('')}</table>`}
     <h3>Нэмэлт үйлчилгээ/захиалга</h3>
     ${!exRows.length?`<div class="muted">Энэ сард бүртгэл алга</div>`:`<table><tr><th>Тайлбар</th><th>Дүн</th></tr>${exRows.map(e=>`<tr><td>${escapeAttr(e.label)}</td><td>${e.amount?fmtMoney(e.amount)+'₮':'—'}</td></tr>`).join('')}</table>`}
     <h3>Чөлөө/өвчний хоног</h3>
