@@ -29,7 +29,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{overflow-x:clip;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
-  body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.45}
+  body{max-width:100%;overscroll-behavior-x:none;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.45}
   header.app{background:linear-gradient(135deg,var(--navy),var(--navy-dark));color:#fff;padding:16px 20px 0;position:sticky;top:0;z-index:50;box-shadow:0 2px 12px rgba(21,42,69,.18)}
   .brand{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto;padding-bottom:12px}
   .berries{display:flex;gap:3px}
@@ -125,13 +125,13 @@
   .filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
   .empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:14px}
   /* ---- Modal ---- */
-  .modal-bg{position:fixed;inset:0;background:rgba(21,42,69,.45);display:none;align-items:flex-start;justify-content:center;padding:24px 14px;z-index:100;overflow-y:auto}
+  .modal-bg{position:fixed;inset:0;background:rgba(21,42,69,.45);display:none;align-items:flex-start;justify-content:center;padding:24px 14px;z-index:100;overflow-y:auto;overscroll-behavior:contain}
   .modal-bg.open{display:flex}
   .modal{background:#fff;border-radius:16px;max-width:640px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:pop .2s ease}
   @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1}}
   .modal-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
   .modal-head h3{font-size:15.5px;color:var(--navy);font-weight:700}
-  .modal-body{padding:16px 18px;max-height:68vh;overflow-y:auto;font-size:13.5px}
+  .modal-body{padding:16px 18px;max-height:68vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;font-size:13.5px}
   .modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
   .x{background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted);line-height:1}
   .roombox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--soft)}
@@ -1283,21 +1283,38 @@ function discPctForNight(bk,idx){
   (bk.discSegs||[]).slice().sort((a,b)=>a.from-b.from).forEach(g=>{ if(g.from<=idx) pct=g.pct||0; });
   return pct;
 }
-function discAmount(bk,sb,stayBase){
-  if(!(bk.discSegs&&bk.discSegs.length)) return Math.round(stayBase*(bk.discountPct||0)/100);
-  let list=[];
+function discNightList(bk,sb){
+  const list=[];
   if(sb.perRoom) sb.perRoom.forEach(pr=>pr.nightly.forEach(n=>list.push({date:n.date,price:n.price})));
   else (sb.nightly||[]).forEach((n,i)=>list.push({date:addDays(bk.checkIn,i),price:n.price}));
-  let sum=0; list.forEach(n=>{ sum+=n.price*discPctForNight(bk,daysBetween(bk.checkIn,n.date))/100; });
-  return Math.round(sum);
+  return list;
+}
+// Хоногуудыг хямдралын хувиар нь дараалсан бүлэгт хувааж, бүлэг бүрийн дүнг гаргана
+function discGroups(bk,sb){
+  const byIdx={};
+  discNightList(bk,sb).forEach(n=>{ const i=daysBetween(bk.checkIn,n.date); byIdx[i]=(byIdx[i]||0)+n.price; });
+  const idxs=Object.keys(byIdx).map(Number).sort((a,b)=>a-b);
+  const groups=[];
+  idxs.forEach(i=>{
+    const pct=discPctForNight(bk,i);
+    const g=groups[groups.length-1];
+    if(g&&g.pct===pct&&g.to===i-1){ g.to=i; g.gross+=byIdx[i]; }
+    else groups.push({from:i,to:i,pct,gross:byIdx[i]});
+  });
+  groups.forEach(g=>{ g.nights=g.to-g.from+1; g.disc=Math.round(g.gross*g.pct/100); g.net=g.gross-g.disc; g.d1=addDays(bk.checkIn,g.from); g.d2=addDays(bk.checkIn,g.to); });
+  return groups;
+}
+function discAmount(bk,sb,stayBase){
+  if(!(bk.discSegs&&bk.discSegs.length)) return Math.round(stayBase*(bk.discountPct||0)/100);
+  return discGroups(bk,sb).reduce((a,g)=>a+g.disc,0);
+}
+function discGroupsHtml(bk,t){
+  if(!(bk.discSegs&&bk.discSegs.length)) return '';
+  return discGroups(bk,t.breakdown).map(g=>`<div class="sumline" style="font-size:11.5px;padding-left:10px;color:${g.pct>0?'var(--berry)':'var(--navy)'}"><span>${g.pct>0?'🏷':'💎'} ${g.d1===g.d2?fmtD(g.d1):fmtD(g.d1)+' → '+fmtD(g.d2)} · ${g.nights} хоног${g.pct>0?(bk.promoLines?' · тусгай үнэ':' · '+fp(g.pct)+'% OFF'):' · энгийн'}</span><span>${g.pct>0?money(g.gross)+' − '+money(g.disc)+' = ':''}<b>${money(g.net)}</b></span></div>`).join('');
 }
 function discSegText(bk){
-  const segs=(bk.discSegs||[]).slice().sort((a,b)=>a.from-b.from);
-  if(!segs.length) return '';
-  const parts=[];let start=0,pct=bk.discountPct||0;
-  segs.forEach(g=>{ if(g.from>start) parts.push((start+1)+'–'+g.from+'-р хоног: '+(pct>0?pct+'% OFF':'энгийн үнэ')); start=Math.max(start,g.from); pct=g.pct||0; });
-  parts.push((start+1)+'–'+bk.nights+'-р хоног: '+(pct>0?pct+'% OFF':'энгийн үнэ'));
-  return parts.join(' → ');
+  if(!(bk.discSegs&&bk.discSegs.length)) return '';
+  return discGroups(bk,stayBreakdown(bk)).map(g=>g.nights+' хоног: '+(g.pct>0?fp(g.pct)+'% OFF':'энгийн')).join(' → ');
 }
 function bookingTotals(bk){
   const sb=stayBreakdown(bk);
@@ -1370,7 +1387,7 @@ function bookingAt(num,day){
 
 /* ============================================================ DRAFT / FORM */
 function blankRoom(){return{num:S.rooms[0].num,adults:1,children:[],custom:0};}
-function newDraft(){return{rooms:[blankRoom()],checkIn:todayStr(),nights:2,arrive:'12:00',leave:'11:00',phone:'',name:'',note:'',nightOverrides:[],discountPct:0,promo:'',msgOpt:null};}
+function newDraft(){return{rooms:[blankRoom()],checkIn:todayStr(),nights:2,arrive:'12:00',leave:'11:00',phone:'',name:'',note:'',nightOverrides:[],discountPct:0,promo:'',msgOpt:null,discFrom:'',discTo:'',discMsg:null,promoBox:null,discMode:''};}
 function autoTier(ri,ki){const k=draft.rooms[ri].children[ki];const a=k.age;
   if(a<1){ k.tierId = (k.months||0)>=6 ? 't_bor' : 't_inf'; }   // 0-6 сар хоолгүй · 6 сар-1 нас бантан
   else if(a<=3)k.tierId='t_norm';else if(a<=8)k.tierId='t_68';else if(a<=13)k.tierId='t_913';else{k.adultPriced=true;}
@@ -1412,7 +1429,7 @@ function editBooking(id){
     editId=id;
     draft={rooms:JSON.parse(JSON.stringify(bk.rooms)),checkIn:bk.checkIn,nights:bk.nights,
       arrive:bk.arriveTime||'12:00',leave:bk.leaveTime||'11:00',phone:bk.phone,name:bk.name||'',note:bk.note||'',
-      nightOverrides:JSON.parse(JSON.stringify(bk.nightOverrides||[])),discountPct:bk.discountPct||0,promo:bk.promo||'',msgOpt:bk.msgOpt?Object.assign({},bk.msgOpt):null,vatEnabled:!!bk.vatEnabled};
+      nightOverrides:JSON.parse(JSON.stringify(bk.nightOverrides||[])),discountPct:bk.discountPct||0,promo:bk.promo||'',msgOpt:bk.msgOpt?Object.assign({},bk.msgOpt):null,promoBox:bk.promoBox?JSON.parse(JSON.stringify(bk.promoBox)):null,discMode:'',discFrom:deriveDraftRange(bk).discFrom,discTo:deriveDraftRange(bk).discTo,_keepSegs:deriveDraftRange(bk)._keepSegs,discMsg:noMsgRange(bk)?false:true,vatEnabled:!!bk.vatEnabled};
     syncNightOverrides();
     startDraftAutosave();
     renderBookingModal();
@@ -1422,10 +1439,11 @@ function roomOpts(sel){return S.rooms.map(r=>`<option value="${r.num}" ${r.num==
 function tierOpts(sel){return S.tiers.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${t.name} · ${money(t.price)}</option>`).join('');}
 
 function renderBookingModal(){
-  syncNightOverrides();
+  syncNightOverrides();applyPromoBox();
   const totals=bookingTotalsFromDraft();
   draft.discountPct=draft.discountPct||0;
-  const discountedTotal=Math.round(totals.total*(1-draft.discountPct/100));
+  const draftDiscAmt=draft._keepSegs?Math.round(totals.total*draft.discountPct/100):discAmount(Object.assign({},draft,{discSegs:draftDiscSegs()}),totals,totals.total);
+  const discountedTotal=totals.total-draftDiscAmt;
   const vatAmtPreview=draft.vatEnabled?Math.round(discountedTotal*(S.vatPercent||10)/100):0;
   const finalTotalPreview=discountedTotal+vatAmtPreview;
   const singleRoomDraft = draft.rooms.length===1;
@@ -1538,17 +1556,11 @@ function renderBookingModal(){
       <div class="card" style="padding:10px 12px">${perRoomRows}</div>
     </div>`}
     <div style="margin-top:12px"><label class="field">Тэмдэглэл</label><input id="d_note" value="${draft.note||''}" onchange="draft.note=this.value"></div>
-    <div style="margin-top:12px"><label class="field">Хямдрал (%)</label><input type="number" min="0" max="100" step="any" placeholder="0" value="${draft.discountPct||''}" onchange="draft.discountPct=parseFloat(this.value)||0;renderBookingModal()"><div class="hint" style="font-size:10.5px">Байрлалын үнээс хасна. Нэмэлт бараа, торгуульд нөлөөлөхгүй.</div></div>
-    <div style="margin-top:12px"><label class="field">Хямдралын нэр (жишээ: Boom)</label><input list="promoList" placeholder="Хоосон бол энгийн" value="${draft.promo||''}" onchange="draft.promo=this.value;renderBookingModal()"><datalist id="promoList"><option value="Boom"></datalist></div>
-    <div class="card" style="padding:10px 12px;margin-top:12px;background:#f6f9fc">
-      <div style="font-weight:700;font-size:13px;margin-bottom:6px">💆 Бариа ${isBoomPromo(draft.promo)&&!draft.msgOpt?'<span class="pill spi" style="font-size:10px">Boom → үндсэндээ бариагүй</span>':''}</div>
-      ${['adult','child','water'].map(c=>{const on=draft.msgOpt?draft.msgOpt[c]!==false:!isBoomPromo(draft.promo);return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><input type="checkbox" style="width:auto" ${on?'checked':''} onchange="draft.msgOpt=Object.assign({adult:!isBoomPromo(draft.promo),child:!isBoomPromo(draft.promo),water:!isBoomPromo(draft.promo)},draft.msgOpt||{});draft.msgOpt['${c}']=this.checked;renderBookingModal()"> ${MSG_CAT_LBL[c]}</label>`;}).join('')}
-      <div class="hint" style="font-size:10.5px">Тус тусад нь сонгоно: жишээ нь зөвхөн том хүн бариатай, хүүхэд бариагүй.</div>
-    </div>
+    ${promoBoxHtml()}
     <div style="margin-top:12px"><label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><input type="checkbox" style="width:auto" ${draft.vatEnabled?'checked':''} onchange="draft.vatEnabled=this.checked;renderBookingModal()">🧾 НӨАТ авах (${S.vatPercent||10}%)</label><div class="hint" style="font-size:10.5px">Нийт төлбөрийн дүнгээс (хямдрал хассаны дараа) НӨАТ нэмж тооцно.</div></div>
     <div class="card" style="padding:14px;margin-top:14px">
       ${draft.discountPct>0?`<div class="sumline"><span>Байрлалын үнэ</span><span>${money(totals.total)}</span></div>
-      <div class="sumline" style="color:var(--berry)"><span>Хямдрал (${draft.discountPct}%)</span><span>−${money(Math.round(totals.total*draft.discountPct/100))}</span></div>`:''}
+      <div class="sumline" style="color:var(--berry)"><span>Хямдрал (${draftMode()==='fixed'?'тусгай үнэ':fp(draft.discountPct)+'%'}${draftRange()&&!draftRange().whole?' · '+draftRange().n+' хоног':''})</span><span>−${money(draftDiscAmt)}</span></div>`:''}
       ${draft.vatEnabled?`<div class="sumline"><span>НӨАТ-гүй дүн</span><span>${money(discountedTotal)}</span></div>
       <div class="sumline" style="color:#1c6ea4"><span>НӨАТ (${S.vatPercent||10}%)</span><span>+${money(vatAmtPreview)}</span></div>`:''}
       <div class="sumtot"><span>Нийт төлбөр</span><span>${money(finalTotalPreview)}</span></div>
@@ -1559,6 +1571,180 @@ function renderBookingModal(){
      <button class="btn btn-primary" onclick="saveBooking()">${editId?'Хадгалах':'Захиалга үүсгэх'}</button>`);
 }
 function bookingTotalsFromDraft(){return stayBreakdown(draft);}
+/* ============================================================ 🏷 ТУСГАЙ ҮНЭТЭЙ ХЯМДРАЛ (Boom г.м.) */
+function draftMode(){ return draft.discMode || (draft.promoBox?'fixed':(draft.discountPct>0?'pct':'none')); }
+function setDiscMode(m){
+  draft.discMode=m;
+  if(m==='none'){ draft.discountPct=0; draft.promoBox=null; draft.discFrom=''; draft.discTo=''; draft.discMsg=null; draft.promo=''; }
+  if(m==='pct'){ draft.promoBox=null; }
+  if(m==='fixed'){ draft.promoBox=draft.promoBox||{adultPrice:0,kidsMode:'booking',kidPrice:{},rows:[]}; if(!draft.promo) draft.promo='Boom'; draft.discountPct=0; }
+  renderBookingModal();
+}
+function tierIdForAge(a){ return a<1?'t_bor':a<=3?'t_norm':a<=8?'t_68':a<=13?'t_913':''; }
+function kidPromoBase(k){ if(k.customPrice>0) return k.customPrice; const t=tierById(k.tierId); return t?(t.price||0):0; }
+function computePromo(){
+  const pb=draft.promoBox, r=draftRange(); if(!pb||!r) return null;
+  const lines=[]; let adults=0;
+  draft.rooms.forEach(rm=>{ adults+=(rm.adults||0)+(rm.children||[]).filter(k=>k.adultPriced).length; });
+  if(adults) lines.push({label:adults+' том хүн',each:pb.adultPrice||0,qty:adults,nights:r.n});
+  if(pb.kidsMode==='custom'){
+    (pb.rows||[]).forEach((w,i)=>{
+      const age=+w.age||0, tid=tierIdForAge(age), t=tid?tierById(tid):null;
+      const base=tid?(t?t.price||0:0):(pb.adultPrice||0);
+      const each=(w.price!==''&&w.price!=null)?(+w.price||0):base;
+      lines.push({label:(+w.count||1)+' хүүхэд ('+age+' нас)',each,qty:+w.count||1,nights:+w.nights||r.n,row:i,base});
+    });
+  } else {
+    draft.rooms.forEach((rm,ri)=>(rm.children||[]).forEach((k,ki)=>{
+      if(k.adultPriced) return;
+      const key=ri+':'+ki, ov=(pb.kidPrice||{})[key], base=kidPromoBase(k);
+      lines.push({label:'Хүүхэд '+kidAgeLabel(k).replace(/н$/,' нас'),each:(ov!=null&&ov!=='')?(+ov||0):base,qty:1,nights:r.n,key,base});
+    }));
+  }
+  // Дундаас нэмэгдэж ирэх хүн: хямдралтай хоногтой давхцсан хоногоор нь тусгай үнээр
+  draft.rooms.forEach((rm,ri)=>(rm.joiners||[]).forEach((j,ji)=>{
+    if(!j.fromDate) return;
+    const ji0=daysBetween(draft.checkIn,j.fromDate);
+    const nn=r.b-Math.max(r.a,ji0)+1; if(nn<=0) return;
+    const isAdult=j.kind==='adult'||j.adultPriced;
+    if(isAdult) lines.push({label:'Том хүн (нэмэгдсэн '+fmtD(j.fromDate)+')',each:pb.adultPrice||0,qty:1,nights:nn});
+    else if(pb.kidsMode!=='custom'){
+      const key='j'+ri+':'+ji, ov=(pb.kidPrice||{})[key], base=kidPromoBase(j);
+      lines.push({label:'Хүүхэд '+kidAgeLabel(j).replace(/н$/,' нас')+' (нэмэгдсэн '+fmtD(j.fromDate)+')',each:(ov!=null&&ov!=='')?(+ov||0):base,qty:1,nights:nn,key,base});
+    }
+  }));
+  lines.forEach(l=>{ l.sum=l.each*l.qty*l.nights; });
+  return {lines,total:lines.reduce((a,l)=>a+l.sum,0),gross:draftDiscGross()};
+}
+function applyPromoBox(){
+  if(!draft||draftMode()!=='fixed'||draft._keepSegs) return;
+  const c=computePromo(); if(!c||!(draft.promoBox.adultPrice>0)||c.gross<=0){ draft.discountPct=0; return; }
+  draft.discountPct=Math.max(0,Math.min(100,(1-c.total/c.gross)*100));
+}
+function pbSet(k,v){ draft.promoBox[k]=v; renderBookingModal(); }
+function pbKid(key,v){ draft.promoBox.kidPrice=draft.promoBox.kidPrice||{}; draft.promoBox.kidPrice[key]=v; renderBookingModal(); }
+function pbRowAdd(){ draft.promoBox.rows=draft.promoBox.rows||[]; draft.promoBox.rows.push({count:1,age:2,nights:'',price:''}); renderBookingModal(); }
+function pbRow(i,k,v){ draft.promoBox.rows[i][k]=v; renderBookingModal(); }
+function pbRowDel(i){ draft.promoBox.rows.splice(i,1); renderBookingModal(); }
+function promoBoxHtml(){
+  const m=draftMode(), n=parseInt(draft.nights)||1, r=draftRange(), pb=draft.promoBox;
+  const mb=(k,l)=>`<button type="button" class="btn btn-sm ${m===k?'btn-primary':'btn-ghost'}" onclick="setDiscMode('${k}')">${l}</button>`;
+  const d=i=>fmtD(addDays(draft.checkIn,i));
+  let h=`<div style="margin-top:14px;padding:14px;border:2px solid #b79be6;border-radius:14px;background:#faf6ff">
+    <div style="font-weight:800;font-size:14px;color:#6a3fb5;margin-bottom:8px">🏷 Хямдрал / тусгай үнэ</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${mb('none','Хямдралгүй')}${mb('fixed','💰 Тусгай үнэ (1 хоногоор)')}${mb('pct','% Хувиар')}</div>`;
+  if(m==='none') return h+'</div>';
+  h+=`<div style="margin-top:10px"><label class="field">Хямдралын нэр</label><input list="promoList" placeholder="Жишээ: Boom" value="${grEsc(draft.promo||'')}" onchange="draft.promo=this.value;renderBookingModal()"><datalist id="promoList"><option value="Boom"></datalist></div>`;
+  if(m==='pct') h+=`<div style="margin-top:10px"><label class="field">Хямдрал (%)</label><input type="number" min="0" max="100" step="any" placeholder="0" value="${draft.discountPct?Math.round(draft.discountPct*100)/100:''}" onchange="draft.discountPct=parseFloat(this.value)||0;renderBookingModal()"></div>`;
+  if(draft._keepSegs) h+='<div class="hint" style="margin-top:8px">Энэ захиалгад хэд хэдэн үнийн хэсэг байгаа тул дэлгэрэнгүйн «🔀 Үргэлжлүүлэх / үнэ солих»-оор засна.</div>';
+  else{
+    h+=`<div style="margin-top:10px"><label class="field">📅 Хямдралтай хоногууд (календараас)</label>
+      <div class="form-grid">
+        <div><label class="field" style="font-size:11px">Эхлэх өдөр</label><input type="date" min="${draft.checkIn}" max="${addDays(draft.checkIn,n-1)}" value="${draft.discFrom||''}" onchange="draft.discFrom=this.value;renderBookingModal()"></div>
+        <div><label class="field" style="font-size:11px">Дуусах өдөр (оролцуулна)</label><input type="date" min="${draft.checkIn}" max="${addDays(draft.checkIn,n-1)}" value="${draft.discTo||''}" onchange="draft.discTo=this.value;renderBookingModal()"></div>
+      </div>
+      <div class="hint" style="font-size:10.5px">Хоосон бол бүх ${n} хоног. Сонгоогүй хоног энгийн үнээр, бариатай.</div></div>`;
+    if(r){
+      const rows=[];
+      if(r.a>0) rows.push(`<div>💎 <b>Энгийн</b>: ${d(0)} → ${d(r.a-1)} <span style="color:var(--muted)">(${r.a} хоног · бариатай)</span></div>`);
+      rows.push(`<div>🏷 <b>Хямдралтай</b>: ${d(r.a)} → ${d(r.b)} <span style="color:var(--muted)">(<b>${r.n} хоног</b>)</span></div>`);
+      if(r.b<n-1) rows.push(`<div>💎 <b>Энгийн</b>: ${d(r.b+1)} → ${d(n-1)} <span style="color:var(--muted)">(${n-1-r.b} хоног · бариатай)</span></div>`);
+      h+='<div style="font-size:12.5px;margin-top:8px;line-height:1.7">'+rows.join('')+'</div>';
+    }
+  }
+  if(m==='fixed'&&pb){
+    const c=computePromo();
+    h+=`<div style="margin-top:12px"><label class="field">💰 Нэг том хүний 1 хоногийн төлбөр (₮)</label><input type="number" min="0" value="${pb.adultPrice||''}" placeholder="Жишээ: 99000" style="font-size:16px;font-weight:700" onchange="pbSet('adultPrice',parseInt(this.value)||0)"></div>
+      <div style="margin-top:12px"><label class="field">🧒 Хүүхэд</label>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm ${pb.kidsMode!=='custom'?'btn-primary':'btn-ghost'}" onclick="pbSet('kidsMode','booking')">Захиалгад оруулснаар</button>
+          <button type="button" class="btn btn-sm ${pb.kidsMode==='custom'?'btn-primary':'btn-ghost'}" onclick="pbSet('kidsMode','custom')">Өөр тоо / нас / хоног</button>
+        </div>`;
+    if(pb.kidsMode==='custom'){
+      h+=(pb.rows||[]).map((w,i)=>{const l=c&&c.lines.find(x=>x.row===i);return `<div class="row" style="gap:5px;align-items:flex-end;flex-wrap:wrap;margin-top:6px">
+        <div><label class="field" style="font-size:10.5px">Тоо</label><input type="number" min="1" value="${w.count||1}" style="width:56px" onchange="pbRow(${i},'count',parseInt(this.value)||1)"></div>
+        <div><label class="field" style="font-size:10.5px">Нас</label><input type="number" min="0" max="17" value="${w.age}" style="width:56px" onchange="pbRow(${i},'age',parseInt(this.value)||0)"></div>
+        <div><label class="field" style="font-size:10.5px">Хоног</label><input type="number" min="1" value="${w.nights||''}" placeholder="${r?r.n:''}" style="width:62px" onchange="pbRow(${i},'nights',parseInt(this.value)||'')"></div>
+        <div><label class="field" style="font-size:10.5px">1 хоногийн үнэ</label><input type="number" min="0" value="${w.price!==''&&w.price!=null?w.price:''}" placeholder="${l?l.base:''}" style="width:100px" onchange="pbRow(${i},'price',this.value===''?'':parseInt(this.value)||0)"></div>
+        <button type="button" class="btn-icon" onclick="pbRowDel(${i})">✕</button></div>`;}).join('')
+        +`<button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="pbRowAdd()">+ Хүүхэд нэмэх</button>
+          <div class="hint" style="font-size:10.5px">Үнийг хоосон орхивол насны энгийн үнээр бодно. Хямдруулах бол үнийг нь бичнэ.</div>`;
+    } else {
+      const kl=c?c.lines.filter(x=>x.key):[];
+      h+=kl.length?kl.map(l=>`<div class="row" style="gap:6px;align-items:center;margin-top:6px;font-size:13px"><span style="flex:1">${l.label}</span><input type="number" min="0" value="${l.each}" style="width:110px" title="1 хоногийн үнэ" onchange="pbKid('${l.key}',this.value===''?'':parseInt(this.value)||0)"><span style="font-size:11px;color:var(--muted)">/хоног</span></div>`).join('')
+          +'<div class="hint" style="font-size:10.5px">Энгийн (насны) үнээр бөглөгдсөн. Хүүхдийг ч хямдруулах бол үнийг нь өөрчилнө.</div>'
+        :'<div class="hint" style="margin-top:6px">Захиалгад хүүхэд алга.</div>';
+    }
+    h+='</div>';
+    if(c&&pb.adultPrice>0){
+      h+=`<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #e3d6f5">
+        ${c.lines.map(l=>`<div class="sumline" style="font-size:12.5px"><span>${l.label} × ${money(l.each)} × ${l.nights} хоног</span><span>${money(l.sum)}</span></div>`).join('')}
+        <div class="sumtot" style="color:#6a3fb5"><span>Хямдралтай хоногийн дүн</span><span>${money(c.total)}</span></div>
+        <div class="hint" style="font-size:10.5px">Энгийн үнээр бол ${money(c.gross)}${c.total>c.gross?' · <b style="color:var(--red)">⚠️ Тусгай үнэ энгийн үнээс их байна — энгийн үнээр тооцно</b>':' · хэмнэлт '+money(c.gross-c.total)}</div>
+      </div>`;
+    } else h+='<div class="hint" style="margin-top:8px">Том хүний 1 хоногийн үнийг оруулмагц систем хоногоор үржүүлж бодно.</div>';
+  }
+  h+=`<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px"><input type="checkbox" style="width:auto" ${draftDiscMsgOn()?'checked':''} onchange="draft.discMsg=this.checked;renderBookingModal()"> 💆 Хямдралтай хоногт бариатай</label>
+    <div class="hint" style="font-size:10.5px">Энгийн үнэтэй хоногт бариа үргэлж орно — сонгох шаардлагагүй.</div>`;
+  return h+'</div>';
+}
+function promoLinesHtml(bk){
+  if(!bk.promoLines||!bk.promoLines.length) return '';
+  return `<div style="margin:6px 0;padding:8px 10px;border:1.5px solid #b79be6;border-radius:10px;background:#faf6ff">
+    <div style="font-weight:700;font-size:12.5px;color:#6a3fb5;margin-bottom:4px">🏷 ${grEsc(bk.promo||'Хямдрал')} — тусгай үнэ</div>
+    ${bk.promoLines.map(l=>`<div class="sumline" style="font-size:11.5px"><span>${grEsc(l.label)} × ${money(l.each)} × ${l.nights} хоног</span><span>${money(l.sum)}</span></div>`).join('')}
+    <div class="sumline" style="font-weight:700;color:#6a3fb5"><span>Тусгай үнийн дүн</span><span>${money(bk.promoTotal||0)}</span></div>
+  </div>`;
+}
+
+// Шинэ захиалга: эхний N хоног хямдралтай, үлдсэн нь энгийн үнэ
+function fp(p){return Math.round((p||0)*10)/10;}
+function draftRange(){
+  if(!(draft.discountPct>0||draftMode()==='fixed')) return null;
+  const n=parseInt(draft.nights)||1;
+  const cl=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  const a=draft.discFrom?cl(daysBetween(draft.checkIn,draft.discFrom),0,n-1):0;
+  const b=draft.discTo?cl(daysBetween(draft.checkIn,draft.discTo),a,n-1):n-1;
+  return {a,b,whole:a===0&&b===n-1,n:b-a+1};
+}
+function draftDiscSegs(){
+  const r=draftRange(); if(!r||r.whole||!(draft.discountPct>0)) return undefined;
+  const n=parseInt(draft.nights)||1,P=draft.discountPct,segs=[];
+  if(r.a>0){ segs.push({from:0,pct:0},{from:r.a,pct:P}); }
+  if(r.b<n-1) segs.push({from:r.b+1,pct:0});
+  return segs;
+}
+function draftDiscGross(){
+  const r=draftRange(); if(!r) return 0;
+  return discNightList(draft,stayBreakdown(draft)).reduce((a,n)=>{const i=daysBetween(draft.checkIn,n.date);return a+(i>=r.a&&i<=r.b?n.price:0);},0);
+}
+function draftDiscNet(){ return Math.round(draftDiscGross()*(1-(draft.discountPct||0)/100)); }
+function setDraftDiscAmt(v){
+  const g=draftDiscGross(), a=parseInt(v)||0; if(g<=0) return;
+  if(a<=0||a>g){ toast('Дүн 1 – '+money(g)+' хооронд байна','err'); renderBookingModal(); return; }
+  draft.discountPct=(1-a/g)*100; renderBookingModal();
+}
+function draftDiscMsgOn(){ return draft.discMsg!=null?!!draft.discMsg:draftMode()!=='fixed'; }
+function draftNoMsg(){
+  if((draft.discountPct>0||draftMode()==='fixed')&&!draftDiscMsgOn()){
+    const r=draftRange(); const n=parseInt(draft.nights)||1;
+    return r?{from:r.a,to:r.b}:{from:0,to:n-1};
+  }
+  return undefined;
+}
+// Хадгалсан захиалгаас хямдралын хугацааг сэргээнэ
+function deriveDraftRange(bk){
+  const out={discFrom:'',discTo:'',_keepSegs:false};
+  if(!(bk.discSegs&&bk.discSegs.length)) return out;
+  const idx=[];
+  for(let i=0;i<bk.nights;i++){ const p=discPctForNight(bk,i); if(p>0) idx.push([i,p]); }
+  if(!idx.length) return Object.assign(out,{_keepSegs:true});
+  const lo=idx[0][0],hi=idx[idx.length-1][0];
+  const ok=idx.length===hi-lo+1&&idx.every(x=>x[1]===(bk.discountPct||0));
+  if(!ok) return Object.assign(out,{_keepSegs:true});
+  out.discFrom=addDays(bk.checkIn,lo); out.discTo=addDays(bk.checkIn,hi);
+  return out;
+}
 function addRoom(){draft.rooms.push(blankRoom());renderBookingModal();}
 function delRoom(i){draft.rooms.splice(i,1);if(!draft.rooms.length)draft.rooms.push(blankRoom());renderBookingModal();}
 function addKid(ri){draft.rooms[ri].children.push({age:2,months:0,tierId:'t_norm',adultPriced:false});renderBookingModal();}
@@ -1598,6 +1784,7 @@ function checkPhoneHistory(phone){
   </div>`;
 }
 function saveBooking(){
+  applyPromoBox();
   if(!draft.phone||!draft.phone.trim()){toast('Утасны дугаар оруулна уу','err');return;}
   if(!draft.checkIn||draft.nights<1){toast('Ирэх өдөр/хоног оруулна уу','err');return;}
   syncNightOverrides();
@@ -1631,9 +1818,14 @@ function saveBooking(){
     note:(draft.note||'').trim(),rooms,
     nightOverrides:JSON.parse(JSON.stringify(draft.nightOverrides||[])),
     discountPct:draft.discountPct||0,
-    discSegs:ex&&ex.discSegs?ex.discSegs:undefined,
+    discSegs:draft._keepSegs?(ex&&ex.discSegs):draftDiscSegs(),
     promo:(draft.promo||'').trim(),
-    msgOpt:draft.msgOpt?Object.assign({},draft.msgOpt):(isBoomPromo(draft.promo)?{adult:false,child:false,water:false}:undefined),
+    msgOpt:draft.msgOpt?Object.assign({},draft.msgOpt):undefined,
+    noMsg:draftNoMsg(),
+    promoBox:(draftMode()==='fixed'&&draft.promoBox)?JSON.parse(JSON.stringify(draft.promoBox)):undefined,
+    promoLines:(draftMode()==='fixed'&&computePromo()&&draft.promoBox.adultPrice>0)?computePromo().lines:undefined,
+    promoTotal:(draftMode()==='fixed'&&computePromo()&&draft.promoBox.adultPrice>0)?computePromo().total:undefined,
+    noMsgDays:undefined,
     vatEnabled:!!draft.vatEnabled,
     status:ex?ex.status:'pending',
     prepay:ex?ex.prepay:{amount:0,accountId:S.accounts[0]?.id||'',date:'',received:false},
@@ -1720,14 +1912,15 @@ function openDetail(id){
     <div class="card" style="padding:12px;margin-bottom:12px">
       ${bk.rooms.map((r,ri)=>{const pr=roomPricing(r,bk.checkIn);const room=roomByNum(r.num);const kids=r.children||[];
         const ages=kids.map(k=>kidAgeLabel(k).replace(/н$/,' нас')+(k.adultPriced?' (том үнэ)':'')).join(', ');
-        const kidRows=kids.length?`<div style="font-size:12px;margin:2px 0 4px 10px;color:var(--navy)">🧒 ${kids.map((k,ki)=>`<span class="pill" style="font-size:11px;margin:1px 3px 1px 0">${ki+1}-р хүүхэд: <b>${kidAgeLabel(k).replace(/н$/,' нас')}</b></span>`).join('')}</div>`:'';
+        const kidRows=kids.map((k,ki)=>`<div class="sumline" style="font-size:11.5px;padding-left:10px;color:var(--navy)"><span>🧒 ${ki+1}-р хүүхэд</span><span><b>${kidAgeLabel(k).replace(/н$/,' нас')}</b>${k.adultPriced?' · том үнэ':''}</span></div>`).join('');
         const lineRows=pr.lines.map(l=>`<div class="sumline" style="font-size:11px;padding-left:10px"><span>${l.label}${l.discountPct>0?' ('+l.discountPct+'% OFF)':''}</span><span>${money(l.sum)}</span></div>`).join('');
         return `<div class="sumline"><span>№${r.num} (${room?.oo?'00-той':'00-гүй'}) · ${r.adults} том${kids.length?', '+kids.length+' хүүхэд: '+ages:''}</span><span>${money(pr.total)}/эхний хон</span></div>
         ${kidRows}${lineRows}
         <input placeholder="Нэмэлт тайлбар (жиш: харшилтай, тусгай хүсэлт...)" value="${r.note||''}" style="margin:4px 0 8px;font-size:12.5px;padding:6px 9px" onchange="setRoomNote('${id}',${ri},this.value)">`;}).join('')}
       <div style="margin:4px 0">
         ${t.discountAmt>0?`<div class="sumline"><span>Байрлалын үнэ (хямдралгүй)</span><span>${money(t.stayBase)}</span></div>
-        <div class="sumline" style="color:var(--berry)"><span>Хямдрал${bk.discSegs&&bk.discSegs.length?'':' ('+t.discountPct+'%)'} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Засах" onclick="editDiscount('${id}')">✎</button></span><span>−${money(t.discountAmt)}</span></div>${bk.discSegs&&bk.discSegs.length?`<div class="sumline" style="font-size:11.5px;color:var(--berry)"><span>🏷 ${discSegText(bk)} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хэсгүүдийг арилгах" onclick="clearDiscSegs('${id}')">✕</button></span><span></span></div>`:''}`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>Хямдралгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хямдрал нэмэх" onclick="editDiscount('${id}')">✎ хямдрал нэмэх</button></span><span></span></div>`}
+        <div class="sumline" style="color:var(--berry)"><span>Хямдрал${bk.discSegs&&bk.discSegs.length?'':(bk.promoLines?' (тусгай үнэ)':' ('+fp(t.discountPct)+'%)')} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Засах" onclick="editDiscount('${id}')">✎</button></span><span>−${money(t.discountAmt)}</span></div>${bk.discSegs&&bk.discSegs.length?discGroupsHtml(bk,t)+`<div class="sumline" style="font-size:11px;color:var(--muted)"><span>Хэсгүүдийг арилгах <button class="btn-icon" style="padding:0 4px;font-size:11px" onclick="clearDiscSegs('${id}')">✕</button></span><span></span></div>`:''}`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>Хямдралгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хямдрал нэмэх" onclick="editDiscount('${id}')">✎ хямдрал нэмэх</button></span><span></span></div>`}
+        ${promoLinesHtml(bk)}
         <div class="sumline" style="font-weight:600;color:var(--navy)"><span>Байрны төлбөр (${bk.rooms.length>1?bk.rooms.length+' өрөө':bk.nights+' хон'})</span><span>${money(t.stay)}</span></div>
         ${bk.rooms.length===1 ? t.nightly.map((n,i)=>{
           const date=addDays(bk.checkIn,i);
@@ -1774,6 +1967,7 @@ function openDetail(id){
     <div class="card" style="padding:10px 12px;margin:10px 0;background:#f6f9fc;border:1px solid #dbe6f0">
       <div style="font-weight:700;font-size:13px;margin-bottom:6px">💆 Бариа</div>
       <div class="row" style="gap:6px;flex-wrap:wrap">${['adult','child','water'].map(c=>{const on=msgCatOn(bk,c);return `<button class="btn btn-sm ${on?'btn-green':'btn-ghost'}" onclick="toggleMsgOpt('${id}','${c}')">${on?'💆 ':'✕ '}${MSG_CAT_LBL[c]}</button>`;}).join('')}</div>
+      ${noMsgRange(bk)?`<div style="font-size:12px;margin-top:6px;color:#6a3fb5">🏷 Хямдралтай хоног бариагүй: ${fmtD(addDays(bk.checkIn,noMsgRange(bk).from))} → ${fmtD(addDays(bk.checkIn,Math.min(noMsgRange(bk).to,bk.nights-1)))}</div>`:''}
       <div class="hint" style="font-size:10.5px;margin-top:4px">Ногоон = бариатай, саарал = бариагүй. Ангилал бүрийг тусад нь асаана/унтраана.</div>
     </div>
     ${t.extras>0?`<div class="card" style="padding:10px 12px;margin:10px 0;background:#fbf7ef;border:1px solid #efe2c4">
@@ -2368,7 +2562,16 @@ function breakdownText(bk){
     return base+tag+' × '+money(discEach)+' × '+l.count+'хоног = '+money(l.total);
   }).join('\n');
   const t=bookingTotals(bk);
-  if(t.discountAmt>0) txt+='\nХямдрал'+(bk.discSegs&&bk.discSegs.length?'':' ('+t.discountPct+'%)')+': −'+money(t.discountAmt);
+  if(bk.discSegs&&bk.discSegs.length){
+    txt+='\n\nХоногоор:\n'+discGroups(bk,t.breakdown).map(g=>'• '+(g.d1===g.d2?fmtD(g.d1):fmtD(g.d1)+' → '+fmtD(g.d2))+' ('+g.nights+' хоног'+(g.pct>0?(bk.promoLines?', тусгай үнэ':', '+fp(g.pct)+'% OFF'):', энгийн үнэ')+'): '+(g.pct>0?money(g.gross)+' − '+money(g.disc)+' = ':'')+money(g.net)).join('\n');
+  }
+  if(bk.discSegs&&bk.discSegs.length){
+    const gs=discGroups(bk,t.breakdown), dn=gs.filter(g=>g.pct>0), nn=gs.filter(g=>!(g.pct>0));
+    const sm=(a,k)=>a.reduce((x,g)=>x+g[k],0);
+    if(dn.length&&nn.length) txt+='\n\nХямдралтай үнээр ('+sm(dn,'nights')+' хоног): '+money(sm(dn,'net'))+'\nЭнгийн үнээр ('+sm(nn,'nights')+' хоног): '+money(sm(nn,'net'));
+  }
+  if(bk.promoLines) txt+='\n\n🏷 '+(bk.promo||'Хямдрал')+' — тусгай үнэ:\n'+bk.promoLines.map(l=>'• '+l.label+' × '+money(l.each)+' × '+l.nights+' хоног = '+money(l.sum)).join('\n')+'\nТусгай үнийн дүн: '+money(bk.promoTotal||0);
+  if(t.discountAmt>0) txt+='\nХямдрал'+(bk.discSegs&&bk.discSegs.length?' (нийт)':(bk.promoLines?' (тусгай үнэ)':' ('+fp(t.discountPct)+'%)'))+': −'+money(t.discountAmt);
   if(t.vatEnabled) txt+='\nНӨАТ ('+t.vatPct+'%): +'+money(t.vatAmt);
   txt+='\n\nНийт: '+money(t.grand);
   return txt;
@@ -2441,6 +2644,25 @@ function renderCashHeldBox(){
     </div>
   </div>`;
 }
+function arrivalSummaryText(){
+  const today=todayStr();
+  const arr=S.bookings.filter(b=>b.status!=='cancelled'&&bookingCheckinDate(b)===today).sort((a,b)=>(a.arriveTime||'').localeCompare(b.arriveTime||''));
+  let A=0,K=0;const rows=[];
+  arr.forEach(b=>{
+    (b.rooms||[]).filter(r=>rCheckIn(b,r)===today).forEach(r=>{
+      const kids=(r.children||[]);
+      A+=r.adults||0; K+=kids.length;
+      rows.push('№'+r.num+' өрөө: '+(r.adults||0)+' том хүн'+(kids.length?', '+kids.length+' хүүхэд ('+kids.map(k=>kidAgeLabel(k).replace(/н$/,' нас')).join(', ')+')':'')+' — '+rNights(b,r)+' хоног · '+(b.arriveTime||'')+(b.promo?' · '+b.promo:'')+(noMsgRange(b)&&noMsgRange(b).from===0?' · бариагүй':'')+(r.note?' · '+r.note:''));
+    });
+  });
+  const d=new Date();
+  return '📥 Өнөөдөр ирэх ('+(d.getMonth()+1)+'/'+d.getDate()+'): '+'нийт '+(A+K)+' зочин ('+A+' том хүн, '+K+' хүүхэд), '+rows.length+' өрөө\n'+rows.join('\n');
+}
+function copyArrivals(){
+  const t=arrivalSummaryText();
+  const fb=()=>openModal('Хуулах текст','<textarea style="width:100%;height:180px" onfocus="this.select()">'+grEsc(t)+'</textarea>','<button class="btn btn-primary" onclick="closeModal()">Хаах</button>');
+  try{ navigator.clipboard.writeText(t).then(()=>toast('Хуулагдлаа ✓','ok'),fb); }catch(e){ fb(); }
+}
 function renderReminders(){
   const now=Date.now();const today=todayStr();
   const unpaid24=S.bookings.filter(b=>b.status!=='cancelled'&&b.msgSentAt&&!(b.prepay&&b.prepay.received)&&(now-new Date(b.msgSentAt))>864e5);
@@ -2461,6 +2683,9 @@ function renderReminders(){
   if(unpaid24.length)h+=`<div class="rcard warn"><div class="rt">⏰ 24 цаг өнгөрсөн — урьдчилгаа хүлээгдэж буй</div><div class="rv">${unpaid24.map(b=>b.phone).join(', ')}</div></div>`;
   const arrIn=arrivals.filter(b=>b.arrived).length;
   h+=`<div class="rcard" style="${arrivals.length&&arrIn===arrivals.length?'border-color:var(--green)':''}"><div class="rt">📥 Өнөөдөр ирэх${arrivals.length?` · 🧳 ирсэн ${arrIn}/${arrivals.length}`:''}</div><div class="rv">${arrivals.length?arrivals.map(b=>`<a href="#" onclick="openDetail('${b.id}');return false" style="color:inherit;text-decoration:none;display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border-radius:999px;background:${b.arrived?'#dff3e4':'#fdf1dc'};font-weight:700">${b.arrived?'🧳 ':'⏳ '}${b.phone} (№${b.rooms.map(r=>r.num).join(',')})${b.arrived&&b.arrived.at?' · '+new Date(b.arrived.at).toLocaleTimeString('mn-MN',{hour:'2-digit',minute:'2-digit'}):''}</a>`).join(''):'—'}</div></div>`;
+  if(arrivals.length) h+=`<div style="margin:-4px 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:#fafaf7">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span style="font-size:11px;font-weight:700;color:var(--muted)">📋 Ажилчдын чатад явуулах товч</span><button class="btn btn-ghost btn-sm" style="padding:3px 10px;font-size:11.5px" onclick="copyArrivals()">📋 Хуулах</button></div>
+    <div style="font-size:11px;color:var(--muted);white-space:pre-line;line-height:1.5;margin-top:4px">${grEsc(arrivalSummaryText())}</div></div>`;
   h+=`<div class="rcard"><div class="rt">📤 Өнөөдөр гарах</div><div class="rv">${departures.length?departures.map(b=>b.phone+' (№'+b.rooms.map(r=>r.num).join(',')+')').join('; '):'—'}</div></div>`;
   if(pending.length)h+=`<div class="rcard"><div class="rt">✉️ Мессеж явуулаагүй</div><div class="rv">${pending.length} захиалга</div></div>`;
   document.getElementById('reminders').innerHTML=h;
@@ -3203,17 +3428,19 @@ function loadMapFrom(bookings,onlyDone){
 }
 // Бариа: захиалга бүр дээр ангилал тус бүрээр (том хүн / хүүхэд 4-13 / 0-3 нас) асаах-унтраах
 function isBoomPromo(p){ return /boom|бүүм|бум/i.test(p||''); }
+function noMsgRange(bk){ if(bk.noMsg&&bk.noMsg.from!=null) return bk.noMsg; if(bk.noMsgDays>0) return {from:0,to:bk.noMsgDays-1}; return null; }
+function noMsgIdx(bk,i){ const r=noMsgRange(bk); return !!(r&&i>=r.from&&i<=r.to); }
 function msgCatOn(bk,cat){ return !bk.msgOpt || bk.msgOpt[cat]!==false; }
 const MSG_CAT_LBL={adult:'Том хүн',child:'Хүүхэд (4-13)',water:'0-3 нас (усанд оруулах)'};
 // Унтраасан ангиллын хийгээгүй нүдийг «бариагүй» болгоно
 function applyMsgOpt(bk){
-  if(!bk.msgOpt||!bk.msgPlan) return;
+  if((!bk.msgOpt&&!noMsgRange(bk))||!bk.msgPlan) return;
   (bk.rooms||[]).forEach(r=>{
     const ci=rCheckIn(bk,r),n=rNights(bk,r);
     for(let i=0;i<n;i++){
       const d=addDays(ci,i);
       roomPeople(r,d).forEach(p=>{
-        if(msgCatOn(bk,p.cat)) return;
+        if(msgCatOn(bk,p.cat)&&!noMsgIdx(bk,i)) return;
         const c=bk.msgPlan[d]&&bk.msgPlan[d][r.num]&&bk.msgPlan[d][r.num][p.key];
         if(c&&!c.done) c.svc='rest';
       });
@@ -3236,7 +3463,8 @@ function buildTasks(bk){
     const all=[];days.forEach(d=>roomPeople(r,d).forEach(p=>{if(!all.find(x=>x.key===p.key))all.push(p);}));
     all.forEach(p=>{
       const pDays=days.filter(d=>roomPeople(r,d).some(x=>x.key===p.key));
-      if(msgCatOn(bk,p.cat)) tasks.push({r,p,days,pDays,n});
+      const pD=noMsgRange(bk)?pDays.filter(d=>!noMsgIdx(bk,daysBetween(bk.checkIn,d))):pDays;
+      if(msgCatOn(bk,p.cat)&&pD.length) tasks.push({r,p,days,pDays:pD,n});
     });
   });
   return tasks;
@@ -7897,7 +8125,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='9.30';
+const APP_VER='9.37';
 function applyRole(){
   const role=currentRole();
   if(role==='therapist'){
