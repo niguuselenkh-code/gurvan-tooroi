@@ -1370,7 +1370,7 @@ function bookingAt(num,day){
 
 /* ============================================================ DRAFT / FORM */
 function blankRoom(){return{num:S.rooms[0].num,adults:1,children:[],custom:0};}
-function newDraft(){return{rooms:[blankRoom()],checkIn:todayStr(),nights:2,arrive:'12:00',leave:'11:00',phone:'',name:'',note:'',nightOverrides:[],discountPct:0};}
+function newDraft(){return{rooms:[blankRoom()],checkIn:todayStr(),nights:2,arrive:'12:00',leave:'11:00',phone:'',name:'',note:'',nightOverrides:[],discountPct:0,promo:'',msgOpt:null};}
 function autoTier(ri,ki){const k=draft.rooms[ri].children[ki];const a=k.age;
   if(a<1){ k.tierId = (k.months||0)>=6 ? 't_bor' : 't_inf'; }   // 0-6 сар хоолгүй · 6 сар-1 нас бантан
   else if(a<=3)k.tierId='t_norm';else if(a<=8)k.tierId='t_68';else if(a<=13)k.tierId='t_913';else{k.adultPriced=true;}
@@ -1412,7 +1412,7 @@ function editBooking(id){
     editId=id;
     draft={rooms:JSON.parse(JSON.stringify(bk.rooms)),checkIn:bk.checkIn,nights:bk.nights,
       arrive:bk.arriveTime||'12:00',leave:bk.leaveTime||'11:00',phone:bk.phone,name:bk.name||'',note:bk.note||'',
-      nightOverrides:JSON.parse(JSON.stringify(bk.nightOverrides||[])),discountPct:bk.discountPct||0,vatEnabled:!!bk.vatEnabled};
+      nightOverrides:JSON.parse(JSON.stringify(bk.nightOverrides||[])),discountPct:bk.discountPct||0,promo:bk.promo||'',msgOpt:bk.msgOpt?Object.assign({},bk.msgOpt):null,vatEnabled:!!bk.vatEnabled};
     syncNightOverrides();
     startDraftAutosave();
     renderBookingModal();
@@ -1539,6 +1539,12 @@ function renderBookingModal(){
     </div>`}
     <div style="margin-top:12px"><label class="field">Тэмдэглэл</label><input id="d_note" value="${draft.note||''}" onchange="draft.note=this.value"></div>
     <div style="margin-top:12px"><label class="field">Хямдрал (%)</label><input type="number" min="0" max="100" step="any" placeholder="0" value="${draft.discountPct||''}" onchange="draft.discountPct=parseFloat(this.value)||0;renderBookingModal()"><div class="hint" style="font-size:10.5px">Байрлалын үнээс хасна. Нэмэлт бараа, торгуульд нөлөөлөхгүй.</div></div>
+    <div style="margin-top:12px"><label class="field">Хямдралын нэр (жишээ: Boom)</label><input list="promoList" placeholder="Хоосон бол энгийн" value="${draft.promo||''}" onchange="draft.promo=this.value;renderBookingModal()"><datalist id="promoList"><option value="Boom"></datalist></div>
+    <div class="card" style="padding:10px 12px;margin-top:12px;background:#f6f9fc">
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px">💆 Бариа ${isBoomPromo(draft.promo)&&!draft.msgOpt?'<span class="pill spi" style="font-size:10px">Boom → үндсэндээ бариагүй</span>':''}</div>
+      ${['adult','child','water'].map(c=>{const on=draft.msgOpt?draft.msgOpt[c]!==false:!isBoomPromo(draft.promo);return `<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0"><input type="checkbox" style="width:auto" ${on?'checked':''} onchange="draft.msgOpt=Object.assign({adult:!isBoomPromo(draft.promo),child:!isBoomPromo(draft.promo),water:!isBoomPromo(draft.promo)},draft.msgOpt||{});draft.msgOpt['${c}']=this.checked;renderBookingModal()"> ${MSG_CAT_LBL[c]}</label>`;}).join('')}
+      <div class="hint" style="font-size:10.5px">Тус тусад нь сонгоно: жишээ нь зөвхөн том хүн бариатай, хүүхэд бариагүй.</div>
+    </div>
     <div style="margin-top:12px"><label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><input type="checkbox" style="width:auto" ${draft.vatEnabled?'checked':''} onchange="draft.vatEnabled=this.checked;renderBookingModal()">🧾 НӨАТ авах (${S.vatPercent||10}%)</label><div class="hint" style="font-size:10.5px">Нийт төлбөрийн дүнгээс (хямдрал хассаны дараа) НӨАТ нэмж тооцно.</div></div>
     <div class="card" style="padding:14px;margin-top:14px">
       ${draft.discountPct>0?`<div class="sumline"><span>Байрлалын үнэ</span><span>${money(totals.total)}</span></div>
@@ -1626,6 +1632,8 @@ function saveBooking(){
     nightOverrides:JSON.parse(JSON.stringify(draft.nightOverrides||[])),
     discountPct:draft.discountPct||0,
     discSegs:ex&&ex.discSegs?ex.discSegs:undefined,
+    promo:(draft.promo||'').trim(),
+    msgOpt:draft.msgOpt?Object.assign({},draft.msgOpt):(isBoomPromo(draft.promo)?{adult:false,child:false,water:false}:undefined),
     vatEnabled:!!draft.vatEnabled,
     status:ex?ex.status:'pending',
     prepay:ex?ex.prepay:{amount:0,accountId:S.accounts[0]?.id||'',date:'',received:false},
@@ -1706,7 +1714,7 @@ function openDetail(id){
   const body=`
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <div><b style="font-size:14.5px">${bk.phone}${bk.name?' · '+bk.name:''}</b>
-        <div class="desc">Ирэх ${fmtD(bk.checkIn)} ${bk.arriveTime} → Гарах ${fmtD(out)} ${bk.leaveTime} (${bk.nights} хон)</div></div>
+        <div class="desc">Ирэх ${fmtD(bk.checkIn)} ${bk.arriveTime} → Гарах ${fmtD(out)} ${bk.leaveTime} (${bk.nights} хон)${bk.promo?` · <span class="pill spi" style="font-size:10px">🏷 ${grEsc(bk.promo)}</span>`:''}</div></div>
       <div>${statusPill}</div>
     </div>
     <div class="card" style="padding:12px;margin-bottom:12px">
@@ -1762,6 +1770,11 @@ function openDetail(id){
       }).join('')}
       ${(bk.refunds||[]).map((r,ri)=>{const ra=accById(r.accountId);return `<div class="sumline" style="color:var(--red)"><span>↩ Буцаалт${ra?' ('+ra.name.split(' ')[0]+')':''} · ${r.date||''}${r.reason?' · '+r.reason:''} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Устгах" onclick="delRefund('${id}',${ri})">✕</button></span><span>−${money(r.amount||0)}</span></div>`;}).join('')}
       <div class="sumline" style="font-weight:700;color:${t.balance>0?'var(--berry)':t.overpaid?'#c0392b':'var(--green)'}"><span>${t.balance>0?'Үлдэгдэл төлбөр':t.overpaid?'⚠️ Илүү төлөлт (буцаах)':'Бүрэн төлөгдсөн ✓'}</span><span>${money(Math.abs(t.balance))}</span></div>
+    </div>
+    <div class="card" style="padding:10px 12px;margin:10px 0;background:#f6f9fc;border:1px solid #dbe6f0">
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px">💆 Бариа</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${['adult','child','water'].map(c=>{const on=msgCatOn(bk,c);return `<button class="btn btn-sm ${on?'btn-green':'btn-ghost'}" onclick="toggleMsgOpt('${id}','${c}')">${on?'💆 ':'✕ '}${MSG_CAT_LBL[c]}</button>`;}).join('')}</div>
+      <div class="hint" style="font-size:10.5px;margin-top:4px">Ногоон = бариатай, саарал = бариагүй. Ангилал бүрийг тусад нь асаана/унтраана.</div>
     </div>
     ${t.extras>0?`<div class="card" style="padding:10px 12px;margin:10px 0;background:#fbf7ef;border:1px solid #efe2c4">
       <div style="font-weight:700;font-size:13px;margin-bottom:6px">🧾 Нэмэлт үйлчилгээний төлбөр (хоол, бариа, худалдан авалт)</div>
@@ -2592,6 +2605,7 @@ function renderList(){
       </div>
       <div class="btns">
         ${overdue?'<span class="pill canc">🔴 Хугацаа хэтэрсэн</span>':''}
+        ${bk.promo?`<span class="pill spi">🏷 ${grEsc(bk.promo)}</span>`:''}
         ${canc?'<span class="pill canc">Цуцлагдсан</span>':t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>':t.spKind==='app'?'<span class="pill spa">🔷 Storepay баталгаажсан</span>':t.spKind==='inv'?'<span class="pill spi">💜 Storepay нэхэмжилсэн</span>':conf?'<span class="pill conf">✓ Баталгаажсан</span>':'<span class="pill pend">⏳ Хүлээгдэж буй</span>'}
         <span class="pill ${paid?'paid':'unpaid'}">${paid?'💰 Урьдчилгаа авсан':(bk.prepay&&bk.prepay.method==='storepay'&&bk.prepay.sp&&(bk.prepay.amount||0)>0?'💳 Урьдчилгаа Storepay-ээр':'Урьдчилгаа аваагүй')}</span>
         ${bk.arrived?'<span class="pill ok" style="font-size:14px">🧳 Ирсэн'+(bk.arrived.at?' '+new Date(bk.arrived.at).toLocaleTimeString('mn-MN',{hour:'2-digit',minute:'2-digit'}):'')+'</span>':''}
@@ -3187,6 +3201,33 @@ function loadMapFrom(bookings,onlyDone){
   });
   return load;
 }
+// Бариа: захиалга бүр дээр ангилал тус бүрээр (том хүн / хүүхэд 4-13 / 0-3 нас) асаах-унтраах
+function isBoomPromo(p){ return /boom|бүүм|бум/i.test(p||''); }
+function msgCatOn(bk,cat){ return !bk.msgOpt || bk.msgOpt[cat]!==false; }
+const MSG_CAT_LBL={adult:'Том хүн',child:'Хүүхэд (4-13)',water:'0-3 нас (усанд оруулах)'};
+// Унтраасан ангиллын хийгээгүй нүдийг «бариагүй» болгоно
+function applyMsgOpt(bk){
+  if(!bk.msgOpt||!bk.msgPlan) return;
+  (bk.rooms||[]).forEach(r=>{
+    const ci=rCheckIn(bk,r),n=rNights(bk,r);
+    for(let i=0;i<n;i++){
+      const d=addDays(ci,i);
+      roomPeople(r,d).forEach(p=>{
+        if(msgCatOn(bk,p.cat)) return;
+        const c=bk.msgPlan[d]&&bk.msgPlan[d][r.num]&&bk.msgPlan[d][r.num][p.key];
+        if(c&&!c.done) c.svc='rest';
+      });
+    }
+  });
+}
+function toggleMsgOpt(id,cat){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  bk.msgOpt=Object.assign({adult:true,child:true,water:true},bk.msgOpt||{});
+  bk.msgOpt[cat]=!bk.msgOpt[cat];
+  autoPlanBooking(bk);
+  save();renderAll();openDetail(id);
+  toast((bk.msgOpt[cat]?'💆 Бариатай: ':'Бариагүй: ')+MSG_CAT_LBL[cat],'ok');
+}
 function buildTasks(bk){
   const tasks=[];
   (bk.rooms||[]).forEach(r=>{
@@ -3195,7 +3236,7 @@ function buildTasks(bk){
     const all=[];days.forEach(d=>roomPeople(r,d).forEach(p=>{if(!all.find(x=>x.key===p.key))all.push(p);}));
     all.forEach(p=>{
       const pDays=days.filter(d=>roomPeople(r,d).some(x=>x.key===p.key));
-      tasks.push({r,p,days,pDays,n});
+      if(msgCatOn(bk,p.cat)) tasks.push({r,p,days,pDays,n});
     });
   });
   return tasks;
@@ -3227,6 +3268,7 @@ function bookingLayout(bk,base,useStag){
 }
 // Захиалгыг байрлуулж, ачааллыг шинэчилнэ
 function placeBooking(bk,load){
+  applyMsgOpt(bk);
   const skipPref=(S.msgSkipArrival!==false);
   const cap=dayCapMins();
   const bases=skipPref?[1,0,2]:[0,1,2];
@@ -7855,7 +7897,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='9.29';
+const APP_VER='9.30';
 function applyRole(){
   const role=currentRole();
   if(role==='therapist'){
