@@ -993,7 +993,8 @@ let msgDate=null, msgDraft=null, msgEditId=null;
 function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):defaults();}catch(e){S=defaults();}
   // migration guards
   S.fees=S.fees||{cancel:50000,noticeDays:2,deductFrom:'prepay'};
-  S.storepay=S.storepay||{pct:0};
+  S.storepay=S.storepay||{pct:8}; if(!S.storepay.pct) S.storepay.pct=8;
+  (S.bookings||[]).forEach(b=>{ const p=b.prepay; if(p&&p.method==='storepay'&&p.sp&&p.sp.status==='approved'&&!p.received){ p.received=true; if(b.status==='pending'){b.status='confirmed';b.confirmedAt=b.confirmedAt||new Date().toISOString();} } });
   S.prepay=S.prepay||{percent:50};
   S.pricing=Object.assign({baseOO:145000,baseNoOO:125000,singleAdd:20000,extraAdult:20000},S.pricing||{});
   (S.rooms||[]).forEach(r=>{ if(r.price==null) r.price=defaultRoomPrice(r.oo,r.beds); });
@@ -1276,7 +1277,8 @@ function stayBreakdown(bk){
   const pn=bk.rooms.reduce((s,r)=>s+roomPricing(r,rCheckIn(bk,r)).total,0);
   return {single:false, total, pn, nightly:[], perRoom};
 }
-function spCounts(p){return !(p&&p.sp&&p.sp.status!=='paid');}
+// Storepay: «баталгаажсан» нь төлсөнтэй дүйцнэ; зөвхөн «нэхэмжилсэн» нь хараахан төлөгдөөгүйд тооцогдоно
+function spCounts(p){return !(p&&p.sp&&p.sp.status==='invoiced');}
 // Хямдралын хэсгүүд: bk.discSegs=[{from:<хэддэх хоногоос (0-ээс)>,pct}] — өмнөх хоногуудад bk.discountPct үйлчилнэ
 function discPctForNight(bk,idx){
   let pct=bk.discountPct||0;
@@ -1348,7 +1350,8 @@ function bookingTotals(bk){
   const extrasBalance=Math.max(0,Math.min(balance,extras-extrasPaid));
   const stayBalance=balance-extrasBalance;
   const spKind=spApp>0?'app':(spInv>0?'inv':'');
-  return{extrasPaid,extrasBalance,stayBalance,spInv,spApp,spKind,pn,nightly:sb.nightly,breakdown:sb,stayBase,discountPct,discountAmt,stay,extras,fee,preVat,vatEnabled,vatPct,vatAmt,grand,prepaid,finalPaid,refunded,paid,netPaid,balance,overpaid,fullyPaid};
+  const dueNow=Math.max(0,balance-spInv);
+  return{dueNow,extrasPaid,extrasBalance,stayBalance,spInv,spApp,spKind,pn,nightly:sb.nightly,breakdown:sb,stayBase,discountPct,discountAmt,stay,extras,fee,preVat,vatEnabled,vatPct,vatAmt,grand,prepaid,finalPaid,refunded,paid,netPaid,balance,overpaid,fullyPaid};
 }
 function prepaySuggest(bk){const sb=stayBreakdown(bk);return Math.round(sb.total*(S.prepay.percent/100));}
 
@@ -2255,7 +2258,7 @@ function doConfirm(id){
       np.sp=Object.assign({pct:S.storepay.pct||0,invoicedAt:new Date().toISOString()},was||{},{status:st});
       if(st==='approved'&&!np.sp.approvedAt) np.sp.approvedAt=new Date().toISOString();
     }
-    np.received=!!(np.sp&&np.sp.status==='paid');
+    np.received=!!(np.sp&&np.sp.status!=='invoiced');
   } else { np.received=document.getElementById('c_recv').checked; }
   bk.prepay=np;
   if(np.received){bk.status='confirmed';bk.confirmedAt=bk.confirmedAt||new Date().toISOString();}
@@ -2669,7 +2672,7 @@ function renderReminders(){
   const arrivals=S.bookings.filter(b=>b.status!=='cancelled'&&bookingCheckinDate(b)===today);
   const departures=S.bookings.filter(b=>b.status!=='cancelled'&&bookingCheckoutDate(b)===today);
   const pending=S.bookings.filter(b=>b.status==='pending'&&!b.msgSentAt);
-  const overdueUnpaid=S.bookings.filter(b=>b.status!=='cancelled'&&bookingCheckoutDate(b)<today&&bookingTotals(b).balance>0);
+  const overdueUnpaid=S.bookings.filter(b=>b.status!=='cancelled'&&bookingCheckoutDate(b)<today&&bookingTotals(b).dueNow>0);
   const uncollectedCash=getUncollectedCash();
   let h='';
   if(uncollectedCash.length){
@@ -2813,14 +2816,14 @@ function renderList(){
   if(listFilter==='unpaid')list=list.filter(b=>b.status!=='cancelled'&&!(b.prepay&&b.prepay.received)&&!bookingTotals(b).spKind);
   if(listFilter==='sp')list=list.filter(b=>bookingTotals(b).spKind);
   if(listFilter==='full')list=list.filter(b=>bookingTotals(b).fullyPaid);
-  if(listFilter==='overdue')list=list.filter(b=>b.status!=='cancelled'&&addDays(b.checkIn,b.nights)<todayStr()&&bookingTotals(b).balance>0);
+  if(listFilter==='overdue')list=list.filter(b=>b.status!=='cancelled'&&addDays(b.checkIn,b.nights)<todayStr()&&bookingTotals(b).dueNow>0);
   const wrap=document.getElementById('bookingList');
   if(!list.length){wrap.innerHTML='<div class="empty">Захиалга алга.</div>';return;}
   wrap.innerHTML=list.map(bk=>{
     const t=bookingTotals(bk);const out=addDays(bk.checkIn,bk.nights);
     const ad=bk.rooms.reduce((a,r)=>a+(r.adults||0),0),kd=bk.rooms.reduce((a,r)=>a+(r.children||[]).length,0);
     const conf=bk.status==='confirmed',canc=bk.status==='cancelled',paid=bk.prepay&&bk.prepay.received;
-    const overdue=!canc&&out<todayStr()&&t.balance>0;
+    const overdue=!canc&&out<todayStr()&&t.dueNow>0;
     return `<div class="item" style="${overdue?'background:#fdf2f1':''}">
       <div class="top">
         <div><span class="ttl">${bk.phone}${bk.name?' · '+bk.name:''}</span>
@@ -7680,6 +7683,7 @@ function renderStockReport(from,to){
 
 
 /* ============================================================ 💳 STOREPAY (зээлийн апп) */
+function spFeeOf(x){ const sp=x.sp; if(!sp||sp.status==='invoiced') return 0; if(sp.status==='paid') return sp.fee||0; const pct=(sp.pct!=null&&sp.pct!=='')?sp.pct:(S.storepay.pct||0); return Math.round((x.amount||0)*pct/100); }
 function spPill(sp){
   if(!sp) return '';
   if(sp.status==='invoiced') return '<span class="pill spi" style="font-size:10px">💜 Нэхэмжилсэн</span>';
@@ -7703,7 +7707,11 @@ function spSet(id,ref,st,fromList){
   o.sp.status=st;
   if(st==='approved'&&!o.sp.approvedAt) o.sp.approvedAt=new Date().toISOString();
   if(st==='invoiced') o.sp.approvedAt='';
-  if(wasPaid){ o.sp.fee=0; o.sp.paidAt=''; if(ref==='pre'){ o.received=false; bk.status='pending'; } }
+  if(wasPaid){ o.sp.fee=0; o.sp.paidAt=''; }
+  if(ref==='pre'){
+    if(st==='approved'){ o.received=true; bk.status='confirmed'; bk.confirmedAt=bk.confirmedAt||new Date().toISOString(); }
+    else if(st==='invoiced'){ o.received=false; if(bk.status==='confirmed') bk.status='pending'; }
+  }
   spAfter(id,fromList);
   toast(st==='approved'?'🔷 Зээл баталгаажлаа':'Төлөв өөрчлөгдлөө','ok');
 }
@@ -7755,23 +7763,24 @@ function renderSpBox(){
   if(!items.length){box.innerHTML='';return;}
   const sum=st=>items.filter(x=>x.sp.status===st).reduce((a,x)=>a+x.amount,0);
   const cnt=st=>items.filter(x=>x.sp.status===st).length;
-  const fee=items.filter(x=>x.sp.status==='paid').reduce((a,x)=>a+(x.sp.fee||0),0);
+  const fee=items.reduce((a,x)=>a+spFeeOf(x),0);
   const pend=items.filter(x=>x.sp.status!=='paid').sort((a,b)=>(b.sp.status==='approved')-(a.sp.status==='approved'));
   const tile=(l,v,c,bg)=>`<div style="flex:1;min-width:130px;padding:8px 10px;border-radius:10px;background:${bg}"><div style="font-size:11px;color:${c}">${l}</div><div style="font-size:16px;font-weight:800;color:${c}">${v}</div></div>`;
   box.innerHTML=`<div class="card" style="padding:12px 16px;border:1px solid #d9cdf1">
     <div style="font-size:13px;font-weight:700;color:#6a3fb5;margin-bottom:8px">💳 Зээлийн апп (Storepay)</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
       ${tile('💜 Нэхэмжилсэн ('+cnt('invoiced')+')',money(sum('invoiced')),'#6a3fb5','#ede4fa')}
-      ${tile('🔷 Баталгаажсан · мөнгө хүлээж буй ('+cnt('approved')+')',money(sum('approved')),'#1d4ed8','#dbe8ff')}
+      ${tile('🔷 Баталгаажсан = төлсөн ('+cnt('approved')+')',money(sum('approved')),'#1d4ed8','#dbe8ff')}
       ${tile('🟢 Орсон ('+cnt('paid')+')',money(sum('paid')),'#1f6b46','#e8f4ec')}
-      ${tile('Хураамж',money(fee),'#8a5a0a','#fdf1dc')}
+      ${tile('Шимтгэл',money(fee),'#8a5a0a','#fdf1dc')}
+      ${tile('Цэвэр орлого',money(sum('approved')+sum('paid')-fee),'#1f6b46','#f3faf5')}
     </div>
     ${pend.length?pend.map(x=>`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)">
       <div style="font-size:13px"><b>${grEsc(x.bk.phone||'')}${x.bk.name?' · '+grEsc(x.bk.name):''}</b> · ${x.what} · <b>${money(x.amount)}</b> ${spPill(x.sp)}</div>
       <div>${spBtns(x.bk.id,x.ref,x.sp,true)} <button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px" onclick="openDetail('${x.bk.id}')">Дэлгэрэнгүй</button></div></div>`).join(''):'<div class="hint">Хүлээгдэж буй Storepay нэхэмжлэл алга ✓</div>'}
   </div>`;
 }
-function spFeeTotal(){ return spItems().filter(x=>x.sp.status==='paid').reduce((a,x)=>a+(x.sp.fee||0),0); }
+function spFeeTotal(){ return spItems().reduce((a,x)=>a+spFeeOf(x),0); }
 function saveStorepay(){ S.storepay.pct=parseFloat(document.getElementById('s_sppct').value)||0; save();toast('Хадгаллаа','ok'); }
 
 /* ============================================================ 🔀 ҮРГЭЛЖЛҮҮЛЭХ / ҮНЭ СОЛИХ */
@@ -8125,7 +8134,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='9.37';
+const APP_VER='9.38';
 function applyRole(){
   const role=currentRole();
   if(role==='therapist'){
