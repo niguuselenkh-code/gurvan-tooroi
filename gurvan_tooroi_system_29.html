@@ -28,7 +28,8 @@
     --oo:#eaf1f7;--nooo:#f3ece8;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.45}
+  html{overflow-x:clip;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+  body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.45}
   header.app{background:linear-gradient(135deg,var(--navy),var(--navy-dark));color:#fff;padding:16px 20px 0;position:sticky;top:0;z-index:50;box-shadow:0 2px 12px rgba(21,42,69,.18)}
   .brand{display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto;padding-bottom:12px}
   .berries{display:flex;gap:3px}
@@ -105,6 +106,10 @@
   .occ.conf{background:var(--green)}
   .occ.pend{background:var(--amber)}
   .occ.full{background:#1c6ea4}
+  .occ.spi{background:#7c4dcc}
+  .occ.spa{background:#2b6fd6;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 5px,transparent 5px 10px)}
+  .pill.spi{background:#ede4fa;color:#6a3fb5}
+  .pill.spa{background:#dbe8ff;color:#1d4ed8}
   .occ.start{border-top-left-radius:5px;border-bottom-left-radius:5px}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px;align-items:center}
   .legend span{display:inline-flex;align-items:center;gap:5px}
@@ -441,6 +446,7 @@
   <nav class="tabs">
     <button data-tab="cal" class="active"><span class="ti">📅</span><span class="tl">Календарь</span></button>
     <button data-tab="list"><span class="ti">📋</span><span class="tl">Захиалга</span></button>
+    <button data-tab="cxl"><span class="ti">🚫</span><span class="tl">Цуцлалт</span></button>
     <button data-tab="massage"><span class="ti">💆</span><span class="tl">Бариа</span></button>
     <button data-tab="inv"><span class="ti">🛒</span><span class="tl">Худ.авалт</span></button>
     <button data-tab="stock"><span class="ti">📦</span><span class="tl">Агуулах</span></button>
@@ -487,7 +493,19 @@
     </div>
     <div class="filt" id="listFilt"></div>
     <div id="cashHeldBox" style="margin-bottom:12px"></div>
+    <div id="spBox" style="margin-bottom:12px"></div>
     <div class="card"><div id="bookingList"></div></div>
+  </section>
+
+  <!-- ============ ЦУЦЛАЛТ БА БУЦААЛТ ============ -->
+  <section class="panel" id="cxl">
+    <div class="section-head">
+      <div><h2>Цуцлалт ба буцаалт</h2><div class="desc">Цуцалсан болон устгасан бүх захиалга, буцаах ёстой мөнгө нэг дор.</div></div>
+    </div>
+    <div id="cxlSum"></div>
+    <div class="filt" id="cxlFilt"></div>
+    <input id="cxlQ" placeholder="🔍 Утас / нэрээр хайх" style="margin:0 0 10px;max-width:320px" oninput="cxlQ=this.value;renderCxl()">
+    <div id="cxlList"></div>
   </section>
 
   <!-- ============ MASSAGE ============ -->
@@ -975,6 +993,7 @@ let msgDate=null, msgDraft=null, msgEditId=null;
 function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):defaults();}catch(e){S=defaults();}
   // migration guards
   S.fees=S.fees||{cancel:50000,noticeDays:2,deductFrom:'prepay'};
+  S.storepay=S.storepay||{pct:0};
   S.prepay=S.prepay||{percent:50};
   S.pricing=Object.assign({baseOO:145000,baseNoOO:125000,singleAdd:20000,extraAdult:20000},S.pricing||{});
   (S.rooms||[]).forEach(r=>{ if(r.price==null) r.price=defaultRoomPrice(r.oo,r.beds); });
@@ -1210,7 +1229,7 @@ function roomPricing(r,date){
     const hasCustom=k.customPrice>0;
     const tierPrice = k.tierPriceSnap!=null ? k.tierPriceSnap : (date?tierPriceOnDate(t,date):(t?t.price:0));
     const each=hasCustom?k.customPrice:tierPrice;
-    const label='Хүүхэд '+kidAgeLabel(k)+(hasCustom?' (тусгай үнэ)':(t?' ('+t.name+')':''));
+    const label='Хүүхэд '+kidAgeLabel(k).replace(/н$/,' нас')+(hasCustom?' (тусгай үнэ)':(t?' · '+t.name:''));
     lines.push({label, each, qty:1, discountPct:k.discountPct||0});
   });
   lines.forEach(l=>{
@@ -1257,12 +1276,35 @@ function stayBreakdown(bk){
   const pn=bk.rooms.reduce((s,r)=>s+roomPricing(r,rCheckIn(bk,r)).total,0);
   return {single:false, total, pn, nightly:[], perRoom};
 }
+function spCounts(p){return !(p&&p.sp&&p.sp.status!=='paid');}
+// Хямдралын хэсгүүд: bk.discSegs=[{from:<хэддэх хоногоос (0-ээс)>,pct}] — өмнөх хоногуудад bk.discountPct үйлчилнэ
+function discPctForNight(bk,idx){
+  let pct=bk.discountPct||0;
+  (bk.discSegs||[]).slice().sort((a,b)=>a.from-b.from).forEach(g=>{ if(g.from<=idx) pct=g.pct||0; });
+  return pct;
+}
+function discAmount(bk,sb,stayBase){
+  if(!(bk.discSegs&&bk.discSegs.length)) return Math.round(stayBase*(bk.discountPct||0)/100);
+  let list=[];
+  if(sb.perRoom) sb.perRoom.forEach(pr=>pr.nightly.forEach(n=>list.push({date:n.date,price:n.price})));
+  else (sb.nightly||[]).forEach((n,i)=>list.push({date:addDays(bk.checkIn,i),price:n.price}));
+  let sum=0; list.forEach(n=>{ sum+=n.price*discPctForNight(bk,daysBetween(bk.checkIn,n.date))/100; });
+  return Math.round(sum);
+}
+function discSegText(bk){
+  const segs=(bk.discSegs||[]).slice().sort((a,b)=>a.from-b.from);
+  if(!segs.length) return '';
+  const parts=[];let start=0,pct=bk.discountPct||0;
+  segs.forEach(g=>{ if(g.from>start) parts.push((start+1)+'–'+g.from+'-р хоног: '+(pct>0?pct+'% OFF':'энгийн үнэ')); start=Math.max(start,g.from); pct=g.pct||0; });
+  parts.push((start+1)+'–'+bk.nights+'-р хоног: '+(pct>0?pct+'% OFF':'энгийн үнэ'));
+  return parts.join(' → ');
+}
 function bookingTotals(bk){
   const sb=stayBreakdown(bk);
   const pn=sb.pn;
   const stayBase=sb.total;
   const discountPct=bk.discountPct||0;
-  const discountAmt=Math.round(stayBase*discountPct/100);
+  const discountAmt=discAmount(bk,sb,stayBase);
   const stay=stayBase-discountAmt;
   const extras=(bk.extras||[]).reduce((s,e)=>s+(e.price||0)*(e.qty||1),0);
   const fee=bk.cancelInfo?bk.cancelInfo.fee:0;
@@ -1273,7 +1315,12 @@ function bookingTotals(bk){
   const prepaid=(bk.prepay&&bk.prepay.received)?(bk.prepay.amount||0):0;
   const payments=bk.payments||[];
   const legacyFinal=(bk.finalPay&&bk.finalPay.received&&!payments.length)?(bk.finalPay.amount||0):0;
-  const finalPaid=payments.reduce((s,p)=>s+(p.amount||0),0)+legacyFinal;
+  const finalPaid=payments.filter(spCounts).reduce((s,p)=>s+(p.amount||0),0)+legacyFinal;
+  const extrasPaid=payments.filter(p=>spCounts(p)&&p.target==='extras').reduce((s,p)=>s+(p.amount||0),0);
+  let spInv=0,spApp=0;
+  const _sp=(o,amt)=>{ if(o&&o.sp&&o.sp.status==='invoiced') spInv+=amt; else if(o&&o.sp&&o.sp.status==='approved') spApp+=amt; };
+  if(bk.prepay&&bk.prepay.method==='storepay') _sp(bk.prepay,bk.prepay.amount||0);
+  payments.forEach(p=>_sp(p,p.amount||0));
   const refunded=(bk.refunds||[]).reduce((s,r)=>s+(r.amount||0),0);
   const paid=prepaid+finalPaid;         // нийт орсон мөнгө
   const netPaid=paid-refunded;          // буцаалт хассан цэвэр төлсөн
@@ -1281,7 +1328,10 @@ function bookingTotals(bk){
   const balance=grand-netPaid;          // үлдэгдэл (буцаалтыг тооцсон)
   const overpaid=balance<0?-balance:0;  // илүү төлөлт
   const fullyPaid = bk.status!=='cancelled' && netPaid>0 && balance<=0;
-  return{pn,nightly:sb.nightly,breakdown:sb,stayBase,discountPct,discountAmt,stay,extras,fee,preVat,vatEnabled,vatPct,vatAmt,grand,prepaid,finalPaid,refunded,paid,netPaid,balance,overpaid,fullyPaid};
+  const extrasBalance=Math.max(0,Math.min(balance,extras-extrasPaid));
+  const stayBalance=balance-extrasBalance;
+  const spKind=spApp>0?'app':(spInv>0?'inv':'');
+  return{extrasPaid,extrasBalance,stayBalance,spInv,spApp,spKind,pn,nightly:sb.nightly,breakdown:sb,stayBase,discountPct,discountAmt,stay,extras,fee,preVat,vatEnabled,vatPct,vatAmt,grand,prepaid,finalPaid,refunded,paid,netPaid,balance,overpaid,fullyPaid};
 }
 function prepaySuggest(bk){const sb=stayBreakdown(bk);return Math.round(sb.total*(S.prepay.percent/100));}
 
@@ -1575,6 +1625,7 @@ function saveBooking(){
     note:(draft.note||'').trim(),rooms,
     nightOverrides:JSON.parse(JSON.stringify(draft.nightOverrides||[])),
     discountPct:draft.discountPct||0,
+    discSegs:ex&&ex.discSegs?ex.discSegs:undefined,
     vatEnabled:!!draft.vatEnabled,
     status:ex?ex.status:'pending',
     prepay:ex?ex.prepay:{amount:0,accountId:S.accounts[0]?.id||'',date:'',received:false},
@@ -1625,6 +1676,8 @@ function openDetail(id){
   const conf=bk.status==='confirmed',canc=bk.status==='cancelled';
   const statusPill = canc?'<span class="pill canc">Цуцлагдсан</span>'
     : t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>'
+    : t.spKind==='app'?'<span class="pill spa">🔷 Storepay баталгаажсан</span>'
+    : t.spKind==='inv'?'<span class="pill spi">💜 Storepay нэхэмжилсэн</span>'
     : conf?'<span class="pill conf">✓ Баталгаажсан</span>'
     : '<span class="pill pend">⏳ Хүлээгдэж буй</span>';
   const extraSaleProducts=S.products.filter(p=>SALE_GROUPS.includes(p.group||'goods'));
@@ -1658,14 +1711,15 @@ function openDetail(id){
     </div>
     <div class="card" style="padding:12px;margin-bottom:12px">
       ${bk.rooms.map((r,ri)=>{const pr=roomPricing(r,bk.checkIn);const room=roomByNum(r.num);const kids=r.children||[];
-        const ages=kids.map(k=>k.age+'н'+(k.adultPriced?' (том үнэ)':'')).join(', ');
+        const ages=kids.map(k=>kidAgeLabel(k).replace(/н$/,' нас')+(k.adultPriced?' (том үнэ)':'')).join(', ');
+        const kidRows=kids.length?`<div style="font-size:12px;margin:2px 0 4px 10px;color:var(--navy)">🧒 ${kids.map((k,ki)=>`<span class="pill" style="font-size:11px;margin:1px 3px 1px 0">${ki+1}-р хүүхэд: <b>${kidAgeLabel(k).replace(/н$/,' нас')}</b></span>`).join('')}</div>`:'';
         const lineRows=pr.lines.map(l=>`<div class="sumline" style="font-size:11px;padding-left:10px"><span>${l.label}${l.discountPct>0?' ('+l.discountPct+'% OFF)':''}</span><span>${money(l.sum)}</span></div>`).join('');
         return `<div class="sumline"><span>№${r.num} (${room?.oo?'00-той':'00-гүй'}) · ${r.adults} том${kids.length?', '+kids.length+' хүүхэд: '+ages:''}</span><span>${money(pr.total)}/эхний хон</span></div>
-        ${lineRows}
+        ${kidRows}${lineRows}
         <input placeholder="Нэмэлт тайлбар (жиш: харшилтай, тусгай хүсэлт...)" value="${r.note||''}" style="margin:4px 0 8px;font-size:12.5px;padding:6px 9px" onchange="setRoomNote('${id}',${ri},this.value)">`;}).join('')}
       <div style="margin:4px 0">
-        ${t.discountPct>0?`<div class="sumline"><span>Байрлалын үнэ (хямдралгүй)</span><span>${money(t.stayBase)}</span></div>
-        <div class="sumline" style="color:var(--berry)"><span>Хямдрал (${t.discountPct}%) <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Засах" onclick="editDiscount('${id}')">✎</button></span><span>−${money(t.discountAmt)}</span></div>`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>Хямдралгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хямдрал нэмэх" onclick="editDiscount('${id}')">✎ хямдрал нэмэх</button></span><span></span></div>`}
+        ${t.discountAmt>0?`<div class="sumline"><span>Байрлалын үнэ (хямдралгүй)</span><span>${money(t.stayBase)}</span></div>
+        <div class="sumline" style="color:var(--berry)"><span>Хямдрал${bk.discSegs&&bk.discSegs.length?'':' ('+t.discountPct+'%)'} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Засах" onclick="editDiscount('${id}')">✎</button></span><span>−${money(t.discountAmt)}</span></div>${bk.discSegs&&bk.discSegs.length?`<div class="sumline" style="font-size:11.5px;color:var(--berry)"><span>🏷 ${discSegText(bk)} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хэсгүүдийг арилгах" onclick="clearDiscSegs('${id}')">✕</button></span><span></span></div>`:''}`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>Хямдралгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хямдрал нэмэх" onclick="editDiscount('${id}')">✎ хямдрал нэмэх</button></span><span></span></div>`}
         <div class="sumline" style="font-weight:600;color:var(--navy)"><span>Байрны төлбөр (${bk.rooms.length>1?bk.rooms.length+' өрөө':bk.nights+' хон'})</span><span>${money(t.stay)}</span></div>
         ${bk.rooms.length===1 ? t.nightly.map((n,i)=>{
           const date=addDays(bk.checkIn,i);
@@ -1688,7 +1742,8 @@ function openDetail(id){
       ${t.fee?`<div class="sumline" style="color:var(--red)"><span>Торгууль (${bk.cancelInfo.type==='late'?'хожуу хойшлол':'цуцлалт'})</span><span>${money(t.fee)}</span></div>`:''}
       ${t.vatEnabled?`<div class="sumline" style="color:#1c6ea4"><span>НӨАТ (${t.vatPct}%) <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Унтраах" onclick="toggleVat('${id}')">✕</button></span><span>+${money(t.vatAmt)}</span></div>`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>НӨАТгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="НӨАТ авах" onclick="toggleVat('${id}')">🧾 НӨАТ авах</button></span><span></span></div>`}
       <div class="sumtot"><span>Нийт төлбөр</span><span>${money(t.grand)}</span></div>
-      ${t.prepaid?`<div class="sumline" style="margin-top:6px"><span>Урьдчилгаа${acc?' ('+acc.name.split(' ')[0]+')':''}</span><span>${money(t.prepaid)}</span></div>`:''}
+      ${bk.prepay&&bk.prepay.method==='storepay'&&(bk.prepay.amount||0)>0?`<div class="sumline" style="margin-top:6px"><span>Урьдчилгаа · 💳 Storepay ${spPill(bk.prepay.sp)} ${spBtns(id,'pre',bk.prepay.sp)}</span><span>${money(bk.prepay.amount||0)}</span></div>`
+        :t.prepaid?`<div class="sumline" style="margin-top:6px"><span>Урьдчилгаа${bk.prepay&&bk.prepay.method==='cash'?' (бэлэн)':acc?' ('+acc.name.split(' ')[0]+')':''}</span><span>${money(t.prepaid)}</span></div>`:''}
       ${(bk.payments||[]).map((p,pi)=>{
         const pa=accById(p.accountId);
         const staffM=p.heldBy?(S.staff||[]).find(s=>s.id===p.heldBy):null;
@@ -1700,12 +1755,21 @@ function openDetail(id){
             ? ` <span class="pill ok" style="font-size:9.5px">Хүлээн авсан</span> <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Буцаах" onclick="toggleCashCollected('${id}',${pi})">↺</button>`
             : ` <span class="pill" style="background:#fde8ec;color:var(--berry);font-size:9.5px">Хүлээгээгүй</span> <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Хүлээн авсан" onclick="toggleCashCollected('${id}',${pi})">✓</button>`;
         } else if(p.fromPurchase){ label='💵 Бэлнээр (худ.авалт)'; }
+        else if(p.method==='storepay'){ label='💳 Storepay'; extra=' '+spPill(p.sp)+' '+spBtns(id,pi,p.sp); }
         else { label='Төлбөр '+(pi+1)+(pa?' ('+pa.name.split(' ')[0]+')':''); }
+        if(p.target==='extras') label+=' · 🧾 нэмэлт';
         return `<div class="sumline"><span>${label} · ${p.date||''}${extra} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Устгах" onclick="delPayment('${id}',${pi})">✕</button></span><span>${money(p.amount||0)}</span></div>`;
       }).join('')}
       ${(bk.refunds||[]).map((r,ri)=>{const ra=accById(r.accountId);return `<div class="sumline" style="color:var(--red)"><span>↩ Буцаалт${ra?' ('+ra.name.split(' ')[0]+')':''} · ${r.date||''}${r.reason?' · '+r.reason:''} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Устгах" onclick="delRefund('${id}',${ri})">✕</button></span><span>−${money(r.amount||0)}</span></div>`;}).join('')}
       <div class="sumline" style="font-weight:700;color:${t.balance>0?'var(--berry)':t.overpaid?'#c0392b':'var(--green)'}"><span>${t.balance>0?'Үлдэгдэл төлбөр':t.overpaid?'⚠️ Илүү төлөлт (буцаах)':'Бүрэн төлөгдсөн ✓'}</span><span>${money(Math.abs(t.balance))}</span></div>
     </div>
+    ${t.extras>0?`<div class="card" style="padding:10px 12px;margin:10px 0;background:#fbf7ef;border:1px solid #efe2c4">
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px">🧾 Нэмэлт үйлчилгээний төлбөр (хоол, бариа, худалдан авалт)</div>
+      <div class="sumline"><span>Нийт нэмэлт</span><span>${money(t.extras)}</span></div>
+      <div class="sumline"><span>Төлсөн</span><span>${money(t.extrasPaid)}</span></div>
+      <div class="sumline" style="font-weight:700;color:${t.extrasBalance>0?'var(--berry)':'var(--green)'}"><span>${t.extrasBalance>0?'Үлдэгдэл':'Төлөгдсөн ✓'}</span><span>${money(t.extrasBalance)}</span></div>
+      ${t.extrasBalance>0&&!canc?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff;margin-top:6px" onclick="openFinalPay('${id}','extras')">🧾 Нэмэлтийн төлбөр авах</button>`:''}
+    </div>`:''}
     <label class="field">Нэмэлт үйлчилгээ / худалдан авалт</label>
     <div id="extraBox">${extrasH||'<div class="hint">Одоогоор алга</div>'}</div>
     <div class="row" style="margin-top:8px;gap:8px">
@@ -1721,7 +1785,8 @@ function openDetail(id){
     <button class="btn btn-ghost btn-sm" onclick="closeModal();editBooking('${id}')">✎ Засах</button>
     <button class="btn btn-ghost btn-sm" onclick="showMessage('${id}')">📤 Мессеж</button>
     ${!canc?`<button class="btn btn-green btn-sm" onclick="openConfirm('${id}')">${conf?'Урьдчилгаа засах':'Баталгаажуулах'}</button>`:''}
-    ${!canc&&conf&&t.balance>0?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="openFinalPay('${id}')">💎 Үлдэгдэл төлбөр хийх</button>`:''}
+    ${!canc&&conf&&t.stayBalance>0?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="openFinalPay('${id}','stay')">💎 Байрны үлдэгдэл төлөх</button>`:''}
+    ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openContinue('${id}')">🔀 Үргэлжлүүлэх / үнэ солих</button>`:''}
     ${t.netPaid>0?`<button class="btn btn-ghost btn-sm" onclick="openRefund('${id}')">↩ Буцаалт хийх</button>`:''}
     ${t.balance!==0?`<button class="btn btn-ghost btn-sm" onclick="reconcileBooking('${id}')">⚖️ Тэнцүүлэх</button>`:''}
     ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openEarlyCheckout('${id}')">🚪 ${bk.earlyCheckout?'Эрт гарсан ('+bk.earlyCheckout.date+' '+bk.earlyCheckout.time+')':'Эрт гарсан гэж тэмдэглэх'}</button>`:''}
@@ -1936,46 +2001,94 @@ function setNightRoom(id,i,val){
   save();renderAll();openDetail(id);toast('Өрөө шинэчлэгдлээ ✓','ok');
 }
 
+function cfMethodUI(){
+  const m=document.getElementById('c_method').value;
+  document.getElementById('c_accbox').style.display=m==='bank'?'block':'none';
+  document.getElementById('c_spbox').style.display=m==='storepay'?'block':'none';
+  document.getElementById('c_recvbox').style.display=m==='storepay'?'none':'flex';
+}
 function openConfirm(id){
   const bk=S.bookings.find(b=>b.id===id);
-  const t=bookingTotals(bk);
-  const suggest=bk.prepay?.amount||prepaySuggest(bk);
+  const pp=bk.prepay||{};
+  const suggest=pp.amount||prepaySuggest(bk);
+  const m=pp.method||(pp.received&&pp.accountId?'bank':'cash');
+  const spst=(pp.sp&&pp.sp.status)||'invoiced';
   openModal('Баталгаажуулах',
     `<div class="form-grid">
       <div><label class="field">Урьдчилгаа дүн (₮)</label><input id="c_amt" type="number" value="${suggest}"><div class="hint">Санал: ${money(prepaySuggest(bk))} (нийтийн ${S.prepay.percent}%)</div></div>
-      <div><label class="field">Данс</label><select id="c_acc">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===bk.prepay?.accountId?'selected':''}>${a.name}</option>`).join('')}</select></div>
-      <div><label class="field">Огноо</label><input id="c_date" type="date" value="${bk.prepay?.date||todayStr()}"></div>
+      <div><label class="field">Огноо</label><input id="c_date" type="date" value="${pp.date||todayStr()}"></div>
+      <div><label class="field">Яаж авсан бэ</label><select id="c_method" onchange="cfMethodUI()">
+        <option value="cash" ${m==='cash'?'selected':''}>💵 Бэлнээр</option>
+        <option value="bank" ${m==='bank'?'selected':''}>🏦 Дансаар</option>
+        <option value="storepay" ${m==='storepay'?'selected':''}>💳 Storepay (зээлийн апп)</option></select></div>
     </div>
-    <label style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:10px"><input id="c_recv" type="checkbox" style="width:auto" checked>Урьдчилгаа орж ирсэн (баталгаажсан)</label>`,
+    <div id="c_accbox" style="margin-top:8px"><label class="field">Данс</label><select id="c_acc">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===pp.accountId?'selected':''}>${a.name}</option>`).join('')}</select></div>
+    <div id="c_spbox" style="margin-top:8px"><label class="field">Storepay-ийн төлөв</label><select id="c_spst" ${pp.sp&&pp.sp.status==='paid'?'disabled':''}>
+        <option value="invoiced" ${spst==='invoiced'?'selected':''}>💜 Нэхэмжлэл үүсгэсэн</option>
+        <option value="approved" ${spst==='approved'?'selected':''}>🔷 Зээл баталгаажсан</option>
+        ${pp.sp&&pp.sp.status==='paid'?'<option selected>🟢 Мөнгө орсон</option>':''}</select>
+      <div class="hint">Мөнгө дансанд орсон үед «Мөнгө орсон» товчийг захиалгын дэлгэрэнгүйгээс дарна.</div></div>
+    <label id="c_recvbox" style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:10px"><input id="c_recv" type="checkbox" style="width:auto" ${pp.received||!pp.method?'checked':''}>Урьдчилгаа орж ирсэн (баталгаажсан)</label>`,
     `<button class="btn btn-ghost" onclick="openDetail('${id}')">Буцах</button>
      <button class="btn btn-green" onclick="doConfirm('${id}')">Хадгалах</button>`);
+  cfMethodUI();
 }
 function doConfirm(id){
   const bk=S.bookings.find(b=>b.id===id);
-  const recv=document.getElementById('c_recv').checked;
-  bk.prepay={amount:parseInt(document.getElementById('c_amt').value)||0,accountId:document.getElementById('c_acc').value,
-    date:document.getElementById('c_date').value,received:recv};
-  if(recv){bk.status='confirmed';bk.confirmedAt=bk.confirmedAt||new Date().toISOString();}
+  const old=bk.prepay||{};
+  const method=document.getElementById('c_method').value;
+  const amt=parseInt(document.getElementById('c_amt').value)||0;
+  const date=document.getElementById('c_date').value;
+  let np={amount:amt,accountId:method==='bank'?document.getElementById('c_acc').value:'',date,method,received:false};
+  if(method==='storepay'){
+    const was=old.method==='storepay'&&old.sp?old.sp:null;
+    if(was&&was.status==='paid'){ np=Object.assign({},old,{amount:amt,date:old.date}); }
+    else{
+      const st=document.getElementById('c_spst').value;
+      np.sp=Object.assign({pct:S.storepay.pct||0,invoicedAt:new Date().toISOString()},was||{},{status:st});
+      if(st==='approved'&&!np.sp.approvedAt) np.sp.approvedAt=new Date().toISOString();
+    }
+    np.received=!!(np.sp&&np.sp.status==='paid');
+  } else { np.received=document.getElementById('c_recv').checked; }
+  bk.prepay=np;
+  if(np.received){bk.status='confirmed';bk.confirmedAt=bk.confirmedAt||new Date().toISOString();}
   else{bk.status='pending';}
-  save();closeModal();renderAll();toast(recv?'Баталгаажлаа ✓':'Хадгаллаа','ok');
+  save();closeModal();renderAll();
+  toast(np.received?'Баталгаажлаа ✓':(method==='storepay'?'💳 Storepay нэхэмжлэл хадгалагдлаа':'Хадгаллаа'),'ok');
 }
-function openFinalPay(id){
+function fpMethodUI(){
+  const m=document.getElementById('f_method').value;
+  document.getElementById('f_accbox').style.display=m==='bank'?'block':'none';
+  document.getElementById('f_staffbox').style.display=m==='cash'?'block':'none';
+  document.getElementById('f_spbox').style.display=m==='storepay'?'block':'none';
+}
+function openFinalPay(id,target){
   const bk=S.bookings.find(b=>b.id===id);
   const t=bookingTotals(bk);
   const staff=S.staff||[];
-  openModal('Үлдэгдэл төлбөр хийх',
-    `<p class="hint" style="margin-bottom:10px">Нийт: <b>${money(t.grand)}</b> · Төлсөн: <b style="color:var(--green)">${money(t.paid)}</b> · Үлдэгдэл: <b style="color:var(--berry)">${money(t.balance)}</b></p>
+  target=target==='extras'?'extras':'stay';
+  const due=target==='extras'?t.extrasBalance:(t.stayBalance>0?t.stayBalance:t.balance);
+  openModal(target==='extras'?'🧾 Нэмэлт үйлчилгээний төлбөр':'Үлдэгдэл төлбөр хийх',
+    `<input type="hidden" id="f_target" value="${target}">
+     <p class="hint" style="margin-bottom:10px">${target==='extras'
+        ?`Нэмэлт нийт: <b>${money(t.extras)}</b> · Төлсөн: <b style="color:var(--green)">${money(t.extrasPaid)}</b> · Үлдэгдэл: <b style="color:var(--berry)">${money(t.extrasBalance)}</b>`
+        :`Нийт: <b>${money(t.grand)}</b> · Төлсөн: <b style="color:var(--green)">${money(t.paid)}</b> · Үлдэгдэл: <b style="color:var(--berry)">${money(t.balance)}</b>${t.extrasBalance>0&&t.stayBalance>0?` <span style="color:var(--muted)">(байр ${money(t.stayBalance)} + нэмэлт ${money(t.extrasBalance)})</span>`:''}`}</p>
      <div class="form-grid">
-      <div><label class="field">Одоо төлж буй дүн (₮)</label><input id="f_amt" type="number" value="${t.balance>0?t.balance:0}"></div>
+      <div><label class="field">Одоо төлж буй дүн (₮)</label><input id="f_amt" type="number" value="${due>0?due:0}"></div>
       <div><label class="field">Огноо</label><input id="f_date" type="date" value="${todayStr()}"></div>
+      <div><label class="field">Яаж төлж байна</label><select id="f_method" onchange="fpMethodUI()">
+        <option value="bank">🏦 Дансаар</option><option value="cash">💵 Бэлнээр</option><option value="storepay">💳 Storepay (зээлийн апп)</option></select></div>
     </div>
-    <div style="margin-top:10px"><label style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><input type="checkbox" id="f_iscash" style="width:auto" onchange="document.getElementById('f_accbox').style.display=this.checked?'none':'block';document.getElementById('f_staffbox').style.display=this.checked?'block':'none'">💵 Бэлэн мөнгө ажилтанд үлдээсэн (данс руу ороогүй)</label></div>
-    <div id="f_accbox"><label class="field">Данс</label><select id="f_acc">${S.accounts.map(a=>`<option value="${a.id}">${a.name}</option>`).join('')}</select></div>
-    <div id="f_staffbox" style="display:none">
+    <div id="f_accbox" style="margin-top:8px"><label class="field">Данс</label><select id="f_acc">${S.accounts.map(a=>`<option value="${a.id}">${a.name}</option>`).join('')}</select></div>
+    <div id="f_staffbox" style="display:none;margin-top:8px">
       ${staff.length?`<label class="field">Хэн үлдээж авсан</label><select id="f_staff">${staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>`
         :'<div class="hint" style="color:var(--red)">Эхлээд Тохиргоонд ажилтан бүртгэнэ үү.</div>'}
     </div>
-    <div class="hint" style="margin-top:8px">Дүнг өөрчилж хэсэгчлэн төлж болно. Үлдэгдэл дүнг бүтнээр нь оруулбал захиалга «Бүрэн төлсөн» болж хаагдана.</div>`,
+    <div id="f_spbox" style="display:none;margin-top:8px">
+      <label class="field">Storepay-ийн төлөв</label><select id="f_spst"><option value="invoiced">💜 Нэхэмжлэл үүсгэсэн</option><option value="approved">🔷 Зээл баталгаажсан</option></select>
+      <div class="hint">Мөнгө дансанд орсон үед «Мөнгө орсон» товчоор хураамжийг тооцож хаана. Тэр хүртэл захиалга өөр өнгөөр харагдана.</div>
+    </div>
+    <div class="hint" style="margin-top:8px">Дүнг өөрчилж хэсэгчлэн төлж болно.</div>`,
     `<button class="btn btn-ghost" onclick="openDetail('${id}')">Буцах</button>
      <button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="doFinalPay('${id}')">Төлбөр нэмэх</button>`);
 }
@@ -1983,19 +2096,28 @@ function doFinalPay(id){
   const bk=S.bookings.find(b=>b.id===id);
   const amt=parseInt(document.getElementById('f_amt').value)||0;
   if(amt<=0){toast('Дүн оруулна уу','err');return;}
-  const isCash=document.getElementById('f_iscash').checked;
+  const method=document.getElementById('f_method').value;
+  const target=document.getElementById('f_target').value==='extras'?'extras':'stay';
+  const date=document.getElementById('f_date').value;
   bk.payments=bk.payments||[];
-  if(isCash){
+  const base={amount:amt,accountId:'',date,at:new Date().toISOString()};
+  if(target==='extras') base.target='extras';
+  if(method==='cash'){
     const staffId=document.getElementById('f_staff')?document.getElementById('f_staff').value:'';
     if(!staffId){toast('Ажилтан сонгоно уу','err');return;}
-    bk.payments.push({amount:amt,accountId:'',date:document.getElementById('f_date').value,at:new Date().toISOString(),heldBy:staffId,collected:false});
+    bk.payments.push(Object.assign(base,{heldBy:staffId,collected:false}));
+  } else if(method==='storepay'){
+    const st=document.getElementById('f_spst').value;
+    const now=new Date().toISOString();
+    bk.payments.push(Object.assign(base,{method:'storepay',sp:{status:st,pct:S.storepay.pct||0,invoicedAt:now,approvedAt:st==='approved'?now:''}}));
   } else {
-    bk.payments.push({amount:amt,accountId:document.getElementById('f_acc').value,date:document.getElementById('f_date').value,at:new Date().toISOString()});
+    base.accountId=document.getElementById('f_acc').value;
+    bk.payments.push(base);
   }
   bk.finalPay=null; // хуучин формат цэвэрлэнэ
   save();closeModal();renderAll();openDetail(id);
   const t=bookingTotals(bk);
-  toast(t.balance<=0?'Бүрэн төлөгдлөө 💎':'Төлбөр нэмэгдлээ · үлдэгдэл '+money(t.balance),'ok');
+  toast(method==='storepay'?'💳 Storepay нэхэмжлэл бүртгэгдлээ':(t.balance<=0?'Бүрэн төлөгдлөө 💎':'Төлбөр нэмэгдлээ · үлдэгдэл '+money(t.balance)),'ok');
 }
 function delPayment(id,idx){
   const bk=S.bookings.find(b=>b.id===id);
@@ -2126,19 +2248,29 @@ function openCancel(id){
        <option value="late">Хожуу хойшлол (${S.fees.noticeDays} хоногийн өмнө мэдэгдээгүй)</option>
      </select>
      <div style="margin-top:10px"><label class="field">Торгууль (₮)</label><input id="cn_fee" type="number" value="${S.fees.cancel}"></div>
+     <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px"><input type="checkbox" id="cn_waive" style="width:auto" onchange="document.getElementById('cn_fee').disabled=this.checked;document.getElementById('cn_reason').style.display=this.checked?'block':'none'"> Торгууль суутгахгүй (чөлөөлөх)</label>
+     <input id="cn_reason" placeholder="Яагаад чөлөөлсөн бэ? (заавал)" style="display:none;margin-top:6px;width:100%">
      <div class="hint" style="margin-top:8px">Торгуулийг ${S.fees.deductFrom==='prepay'?'урьдчилгаанаас':'үлдэгдэл төлбөрөөс'} хасна (Тохиргооноос өөрчилж болно).</div>`,
     `<button class="btn btn-ghost" onclick="openDetail('${id}')">Буцах</button>
      <button class="btn btn-berry" onclick="doCancel('${id}')">Баталгаажуулах</button>`);
 }
 function doCancel(id){
   const bk=S.bookings.find(b=>b.id===id);
-  bk.cancelInfo={type:document.getElementById('cn_type').value,fee:parseInt(document.getElementById('cn_fee').value)||0,at:new Date().toISOString()};
+  const waive=document.getElementById('cn_waive').checked;
+  const reason=(document.getElementById('cn_reason').value||'').trim();
+  if(waive&&!reason){toast('Чөлөөлсөн шалтгаанаа бичнэ үү','err');return;}
+  bk.cancelInfo={type:document.getElementById('cn_type').value,fee:waive?0:(parseInt(document.getElementById('cn_fee').value)||0),at:new Date().toISOString()};
+  if(waive){bk.cancelInfo.waived=true;bk.cancelInfo.reason=reason;}
   bk.status='cancelled';
-  save();closeModal();renderAll();toast('Цуцлагдлаа','ok');
+  save();closeModal();renderAll();
+  const cx=cxlCalc(bk);
+  toast(cx.due>0?'Цуцлагдлаа — буцаах: '+money(cx.due)+' («Цуцлалт» таб)':'Цуцлагдлаа','ok');
 }
 function uncancel(id){const bk=S.bookings.find(b=>b.id===id);bk.cancelInfo=null;bk.status=bk.prepay?.received?'confirmed':'pending';save();closeModal();renderAll();toast('Сэргээлээ','ok');}
 function delBooking(id){
-  openModal('Устгах уу?',`<p style="font-size:14px">Энэ захиалгыг бүрмөсөн устгах уу?</p>`,
+  const _b=S.bookings.find(b=>b.id===id),_c=_b?cxlCalc(_b):null;
+  const _warn=_c&&(_c.paid-_c.refunded)>0&&_b.status!=='cancelled'?`<div style="margin-top:10px;padding:10px;border-radius:10px;background:#fdecea;color:#a12b1f;font-size:13px">⚠️ Энэ захиалгад <b>${money(_c.paid-_c.refunded)}</b> төлбөр орсон, буцаагаагүй байна. Эхлээд «Цуцлах» дараа нь буцаалт хийвэл мөнгөний бүртгэл алдагдахгүй.</div>`:'';
+  openModal('Устгах уу?',`<p style="font-size:14px">Энэ захиалгыг устгах уу? (Хогийн саванд 30 хоног хадгалагдана)</p>${_warn}`,
     `<button class="btn btn-ghost" onclick="openDetail('${id}')">Болих</button>
      <button class="btn btn-berry" onclick="confirmDel('${id}')">Устгах</button>`);
 }
@@ -2223,7 +2355,7 @@ function breakdownText(bk){
     return base+tag+' × '+money(discEach)+' × '+l.count+'хоног = '+money(l.total);
   }).join('\n');
   const t=bookingTotals(bk);
-  if(t.discountPct>0) txt+='\nХямдрал ('+t.discountPct+'%): −'+money(t.discountAmt);
+  if(t.discountAmt>0) txt+='\nХямдрал'+(bk.discSegs&&bk.discSegs.length?'':' ('+t.discountPct+'%)')+': −'+money(t.discountAmt);
   if(t.vatEnabled) txt+='\nНӨАТ ('+t.vatPct+'%): +'+money(t.vatAmt);
   txt+='\n\nНийт: '+money(t.grand);
   return txt;
@@ -2388,7 +2520,7 @@ function renderCalendar(){
           label=phone3?phone3+'<br>'+occLabel:occLabel;
         }
         bodyH+=`<td class="cell" data-bk="${bk.id}" title="${bk.phone} · ${bk.nights}хон${bt.overpaid>0?' · ⚠️буцаах '+money(bt.overpaid):''}">
-          <div class="occ ${bt.fullyPaid?'full':bk.status==='confirmed'?'conf':'pend'} ${isSegStart?'start':''}" ${isSegStart?'style="flex-direction:column;white-space:normal;line-height:1.15;overflow:visible"':''}>${isSegStart?refundFlag+(bk.arrived?'<span title="Зочин ирсэн" style="font-size:15px">🧳</span>':''):''}${label}</div></td>`;
+          <div class="occ ${bt.fullyPaid?'full':bt.spKind?'sp'+bt.spKind.charAt(0)+(bt.spKind==='app'?'':''):bk.status==='confirmed'?'conf':'pend'} ${isSegStart?'start':''}" ${isSegStart?'style="flex-direction:column;white-space:normal;line-height:1.15;overflow:visible"':''}>${isSegStart?refundFlag+(bk.arrived?'<span title="Зочин ирсэн" style="font-size:15px">🧳</span>':''):''}${label}</div></td>`;
       } else {
         bodyH+=`<td class="cell" data-new="${room.num}|${day}"></td>`;
       }
@@ -2433,14 +2565,15 @@ document.getElementById('todayM').onclick=()=>{const d=new Date();calYM=d.getFul
 
 /* ============================================================ LIST */
 function renderList(){
-  renderCashHeldBox();
-  const filters=[['all','Бүгд'],['pending','Хүлээгдэж буй'],['confirmed','Баталгаажсан'],['unpaid','Урьдчилгаа аваагүй'],['overdue','Гарсан ч төлбөр дутуу'],['full','Бүрэн төлсөн'],['cancelled','Цуцлагдсан']];
+  renderCashHeldBox();renderSpBox();
+  const filters=[['all','Бүгд'],['pending','Хүлээгдэж буй'],['confirmed','Баталгаажсан'],['unpaid','Урьдчилгаа аваагүй'],['overdue','Гарсан ч төлбөр дутуу'],['full','Бүрэн төлсөн'],['sp','💳 Зээлийн апп'],['cancelled','Цуцлагдсан']];
   document.getElementById('listFilt').innerHTML=filters.map(([k,l])=>`<button class="btn ${listFilter===k?'btn-primary':'btn-ghost'} btn-sm" onclick="listFilter='${k}';renderList()">${l}</button>`).join('');
   let list=[...S.bookings].sort((a,b)=>a.checkIn.localeCompare(b.checkIn));
   if(listFilter==='pending')list=list.filter(b=>b.status==='pending');
   if(listFilter==='confirmed')list=list.filter(b=>b.status==='confirmed');
   if(listFilter==='cancelled')list=list.filter(b=>b.status==='cancelled');
-  if(listFilter==='unpaid')list=list.filter(b=>b.status!=='cancelled'&&!(b.prepay&&b.prepay.received));
+  if(listFilter==='unpaid')list=list.filter(b=>b.status!=='cancelled'&&!(b.prepay&&b.prepay.received)&&!bookingTotals(b).spKind);
+  if(listFilter==='sp')list=list.filter(b=>bookingTotals(b).spKind);
   if(listFilter==='full')list=list.filter(b=>bookingTotals(b).fullyPaid);
   if(listFilter==='overdue')list=list.filter(b=>b.status!=='cancelled'&&addDays(b.checkIn,b.nights)<todayStr()&&bookingTotals(b).balance>0);
   const wrap=document.getElementById('bookingList');
@@ -2455,12 +2588,12 @@ function renderList(){
         <div><span class="ttl">${bk.phone}${bk.name?' · '+bk.name:''}</span>
           <div class="meta">Ирэх ${fmtD(bk.checkIn)} → Гарах ${fmtD(out)} (${bk.nights} хон) · ${bk.rooms.map(r=>'№'+r.num).join(', ')} · ${ad} том ${kd} хүүхэд</div></div>
         <div style="text-align:right"><div class="price">${money(t.grand)}</div>
-          <div class="desc">${t.balance>0?'Үлдэгдэл: '+money(t.balance):'Бүрэн төлсөн'}</div></div>
+          <div class="desc">${t.balance>0?'Үлдэгдэл: '+money(t.balance)+(t.extrasBalance>0&&t.extrasBalance<t.balance?' (байр '+money(t.stayBalance)+' + нэмэлт '+money(t.extrasBalance)+')':''):'Бүрэн төлсөн'}</div></div>
       </div>
       <div class="btns">
         ${overdue?'<span class="pill canc">🔴 Хугацаа хэтэрсэн</span>':''}
-        ${canc?'<span class="pill canc">Цуцлагдсан</span>':t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>':conf?'<span class="pill conf">✓ Баталгаажсан</span>':'<span class="pill pend">⏳ Хүлээгдэж буй</span>'}
-        <span class="pill ${paid?'paid':'unpaid'}">${paid?'💰 Урьдчилгаа авсан':'Урьдчилгаа аваагүй'}</span>
+        ${canc?'<span class="pill canc">Цуцлагдсан</span>':t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>':t.spKind==='app'?'<span class="pill spa">🔷 Storepay баталгаажсан</span>':t.spKind==='inv'?'<span class="pill spi">💜 Storepay нэхэмжилсэн</span>':conf?'<span class="pill conf">✓ Баталгаажсан</span>':'<span class="pill pend">⏳ Хүлээгдэж буй</span>'}
+        <span class="pill ${paid?'paid':'unpaid'}">${paid?'💰 Урьдчилгаа авсан':(bk.prepay&&bk.prepay.method==='storepay'&&bk.prepay.sp&&(bk.prepay.amount||0)>0?'💳 Урьдчилгаа Storepay-ээр':'Урьдчилгаа аваагүй')}</span>
         ${bk.arrived?'<span class="pill ok" style="font-size:14px">🧳 Ирсэн'+(bk.arrived.at?' '+new Date(bk.arrived.at).toLocaleTimeString('mn-MN',{hour:'2-digit',minute:'2-digit'}):'')+'</span>':''}
         ${!canc&&conf&&t.balance>0?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="openFinalPay('${bk.id}')">💎 Үлдэгдэл хаах</button>`:''}
         <button class="btn btn-ghost btn-sm" onclick="openDetail('${bk.id}')">Дэлгэрэнгүй</button>
@@ -2523,6 +2656,12 @@ function renderSettings(){
         <td><button class="btn-icon" onclick="delAcc(${i})">✕</button></td></tr>`).join('')}
       </tbody></table>
       <div class="row" style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="addAcc()">+ Данс</button><button class="btn btn-primary btn-sm" onclick="saveAccounts()">Хадгалах</button></div>
+    </div>
+
+    <div class="card set-sec">
+      <h3>💳 Storepay (зээлийн апп)</h3>
+      <div class="form-grid"><div><label class="field">Хураамж (%) — үндсэн</label><input type="number" id="s_sppct" step="any" min="0" value="${S.storepay.pct||0}"><div class="hint">Мөнгө орсон үед хураамж энэ хувиар бодогдоно (төлбөр бүр дээр засч болно).</div></div></div>
+      <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="saveStorepay()">Хадгалах</button>
     </div>
 
     <div class="card set-sec">
@@ -7084,7 +7223,7 @@ function buildReport(from,to){
   });
   let feeRev=0;
   cancelled.forEach(b=>{if(b.cancelInfo)feeRev+=b.cancelInfo.fee||0;});
-  return{count:active.length,cancelledCount:cancelled.length,grand,paid,balance,extrasRev,adultRev,childRev,feeRev,refundedTotal,roomAgg,tierAgg};
+  return{count:active.length,cancelledCount:cancelled.length,grand,paid,balance,extrasRev,adultRev,childRev,feeRev,refundedTotal,spFee:spFeeTotal(),roomAgg,tierAgg};
 }
 function renderRefundReminder(){
   const box=document.getElementById('rpRefundReminder'); if(!box)return;
@@ -7118,6 +7257,7 @@ function renderReport(){
     <div class="card stat"><div class="label">Хүүхдийн орлого</div><div class="value">${money(rp.childRev)}</div></div>
     <div class="card stat"><div class="label">Нэмэлт үйлчилгээ</div><div class="value">${money(rp.extrasRev)}</div></div>
     <div class="card stat"><div class="label">Цуцлалтын торгууль</div><div class="value blue">${money(rp.feeRev)}</div></div>
+    ${rp.spFee?`<div class="card stat"><div class="label">💳 Storepay хураамж</div><div class="value" style="color:#8a5a0a">${money(rp.spFee)}</div></div>`:''}
     ${rp.refundedTotal?`<div class="card stat"><div class="label">↩ Буцаасан төлбөр</div><div class="value" style="color:#c0392b">${money(rp.refundedTotal)}</div></div>`:''}`;
   renderRefundReminder();
   const roomRows=Object.entries(rp.roomAgg).sort((a,b)=>a[0]-b[0]);
@@ -7267,7 +7407,244 @@ function renderStockReport(from,to){
   }</tbody>`;
 }
 
-function renderAll(){renderRooms();renderRepairs();renderStaffHub();renderReminders();renderCalendar();renderList();renderMassage();renderInventory();renderStock();renderNormMonitor();renderMeals();renderSettings();renderReport();}
+
+
+/* ============================================================ 💳 STOREPAY (зээлийн апп) */
+function spPill(sp){
+  if(!sp) return '';
+  if(sp.status==='invoiced') return '<span class="pill spi" style="font-size:10px">💜 Нэхэмжилсэн</span>';
+  if(sp.status==='approved') return '<span class="pill spa" style="font-size:10px">🔷 Баталгаажсан</span>';
+  return '<span class="pill ok" style="font-size:10px">🟢 Орсон'+(sp.fee?' · хураамж '+money(sp.fee):'')+'</span>';
+}
+function spBtns(id,ref,sp,fromList){
+  if(!sp) return '';
+  const fl=fromList?',true':'';
+  const b=(t,tx,fn)=>`<button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px" onclick="${fn}">${tx}</button>`;
+  if(sp.status==='invoiced') return b('',' ✓ Баталгаажсан',`spSet('${id}','${ref}','approved'${fl})`)+b('','💰 Мөнгө орсон',`openSpPaid('${id}','${ref}'${fl})`);
+  if(sp.status==='approved') return b('','💰 Мөнгө орсон',`openSpPaid('${id}','${ref}'${fl})`)+b('','↺',`spSet('${id}','${ref}','invoiced'${fl})`);
+  return b('','↺ Буцаах',`spSet('${id}','${ref}','approved'${fl})`);
+}
+function spObj(bk,ref){ return ref==='pre'?bk.prepay:(bk.payments||[])[+ref]; }
+function spAfter(id,fromList){ save();renderAll(); if(!fromList) openDetail(id); }
+function spSet(id,ref,st,fromList){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  const o=spObj(bk,ref); if(!o||!o.sp)return;
+  const wasPaid=o.sp.status==='paid';
+  o.sp.status=st;
+  if(st==='approved'&&!o.sp.approvedAt) o.sp.approvedAt=new Date().toISOString();
+  if(st==='invoiced') o.sp.approvedAt='';
+  if(wasPaid){ o.sp.fee=0; o.sp.paidAt=''; if(ref==='pre'){ o.received=false; bk.status='pending'; } }
+  spAfter(id,fromList);
+  toast(st==='approved'?'🔷 Зээл баталгаажлаа':'Төлөв өөрчлөгдлөө','ok');
+}
+function openSpPaid(id,ref,fromList){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  const o=spObj(bk,ref); if(!o||!o.sp)return;
+  const pct=o.sp.pct!=null&&o.sp.pct!==''?o.sp.pct:(S.storepay.pct||0);
+  const fl=fromList?',true':'';
+  openModal('💰 Storepay-ээс мөнгө орсон',
+    `<p class="hint" style="margin-bottom:10px">${bk.phone}${bk.name?' · '+bk.name:''} · нэхэмжилсэн <b>${money(o.amount)}</b></p>
+     <div class="form-grid">
+      <div><label class="field">Хураамж (%)</label><input id="sp_pct" type="number" min="0" step="any" value="${pct}" oninput="spCalcFee(${o.amount})"></div>
+      <div><label class="field">Хураамж (₮)</label><input id="sp_fee" type="number" min="0" value="${Math.round(o.amount*pct/100)}" oninput="document.getElementById('sp_net').textContent=money(${o.amount}-(parseInt(this.value)||0))"></div>
+      <div><label class="field">Данс (орсон)</label><select id="sp_acc">${S.accounts.map(a=>`<option value="${a.id}">${a.name}</option>`).join('')}</select></div>
+      <div><label class="field">Огноо</label><input id="sp_date" type="date" value="${todayStr()}"></div>
+     </div>
+     <div class="sumline" style="margin-top:10px"><span>Дансанд орсон цэвэр дүн</span><b id="sp_net">${money(o.amount-Math.round(o.amount*pct/100))}</b></div>`,
+    `<button class="btn btn-ghost" onclick="${fromList?'closeModal()':`openDetail('${id}')`}">Болих</button>
+     <button class="btn btn-green" onclick="doSpPaid('${id}','${ref}'${fl})">Мөнгө орсон ✓</button>`);
+}
+function spCalcFee(amt){
+  const p=parseFloat(document.getElementById('sp_pct').value)||0;
+  const fee=Math.round(amt*p/100);
+  document.getElementById('sp_fee').value=fee;
+  document.getElementById('sp_net').textContent=money(amt-fee);
+}
+function doSpPaid(id,ref,fromList){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  const o=spObj(bk,ref); if(!o||!o.sp)return;
+  o.sp.status='paid'; o.sp.pct=parseFloat(document.getElementById('sp_pct').value)||0;
+  o.sp.fee=parseInt(document.getElementById('sp_fee').value)||0;
+  o.sp.paidAt=new Date().toISOString();
+  o.accountId=document.getElementById('sp_acc').value; o.date=document.getElementById('sp_date').value;
+  if(ref==='pre'){ o.received=true; bk.status='confirmed'; bk.confirmedAt=bk.confirmedAt||new Date().toISOString(); }
+  closeModal(); spAfter(id,fromList);
+  toast('💰 Storepay мөнгө орлоо','ok');
+}
+function spItems(){
+  const out=[];
+  (S.bookings||[]).forEach(bk=>{
+    if(bk.prepay&&bk.prepay.method==='storepay'&&bk.prepay.sp&&(bk.prepay.amount||0)>0) out.push({bk,ref:'pre',amount:bk.prepay.amount||0,sp:bk.prepay.sp,what:'Урьдчилгаа'});
+    (bk.payments||[]).forEach((p,i)=>{ if(p.method==='storepay'&&p.sp) out.push({bk,ref:String(i),amount:p.amount||0,sp:p.sp,what:p.target==='extras'?'Нэмэлт үйлчилгээ':'Үлдэгдэл'}); });
+  });
+  return out;
+}
+function renderSpBox(){
+  const box=document.getElementById('spBox'); if(!box)return;
+  const items=spItems();
+  if(!items.length){box.innerHTML='';return;}
+  const sum=st=>items.filter(x=>x.sp.status===st).reduce((a,x)=>a+x.amount,0);
+  const cnt=st=>items.filter(x=>x.sp.status===st).length;
+  const fee=items.filter(x=>x.sp.status==='paid').reduce((a,x)=>a+(x.sp.fee||0),0);
+  const pend=items.filter(x=>x.sp.status!=='paid').sort((a,b)=>(b.sp.status==='approved')-(a.sp.status==='approved'));
+  const tile=(l,v,c,bg)=>`<div style="flex:1;min-width:130px;padding:8px 10px;border-radius:10px;background:${bg}"><div style="font-size:11px;color:${c}">${l}</div><div style="font-size:16px;font-weight:800;color:${c}">${v}</div></div>`;
+  box.innerHTML=`<div class="card" style="padding:12px 16px;border:1px solid #d9cdf1">
+    <div style="font-size:13px;font-weight:700;color:#6a3fb5;margin-bottom:8px">💳 Зээлийн апп (Storepay)</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      ${tile('💜 Нэхэмжилсэн ('+cnt('invoiced')+')',money(sum('invoiced')),'#6a3fb5','#ede4fa')}
+      ${tile('🔷 Баталгаажсан · мөнгө хүлээж буй ('+cnt('approved')+')',money(sum('approved')),'#1d4ed8','#dbe8ff')}
+      ${tile('🟢 Орсон ('+cnt('paid')+')',money(sum('paid')),'#1f6b46','#e8f4ec')}
+      ${tile('Хураамж',money(fee),'#8a5a0a','#fdf1dc')}
+    </div>
+    ${pend.length?pend.map(x=>`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)">
+      <div style="font-size:13px"><b>${grEsc(x.bk.phone||'')}${x.bk.name?' · '+grEsc(x.bk.name):''}</b> · ${x.what} · <b>${money(x.amount)}</b> ${spPill(x.sp)}</div>
+      <div>${spBtns(x.bk.id,x.ref,x.sp,true)} <button class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px" onclick="openDetail('${x.bk.id}')">Дэлгэрэнгүй</button></div></div>`).join(''):'<div class="hint">Хүлээгдэж буй Storepay нэхэмжлэл алга ✓</div>'}
+  </div>`;
+}
+function spFeeTotal(){ return spItems().filter(x=>x.sp.status==='paid').reduce((a,x)=>a+(x.sp.fee||0),0); }
+function saveStorepay(){ S.storepay.pct=parseFloat(document.getElementById('s_sppct').value)||0; save();toast('Хадгаллаа','ok'); }
+
+/* ============================================================ 🔀 ҮРГЭЛЖЛҮҮЛЭХ / ҮНЭ СОЛИХ */
+function openContinue(id){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  const opts=[];
+  for(let i=0;i<bk.nights;i++) opts.push(`<option value="${i}">${i+1}-р хоногоос (${fmtD(addDays(bk.checkIn,i))}) — одоо байгаа хоногууд</option>`);
+  opts.push(`<option value="ext" selected>➕ Гарах өдрөөс хойш үргэлжлүүлэх (хоног нэмэх)</option>`);
+  openModal('🔀 Үргэлжлүүлэх / үнэ солих',
+    `<p class="hint" style="margin-bottom:10px">Жишээ: хямдралтай үнээр амарсан зочин үргэлжлүүлэн <b>энгийн үнээр</b> амрах үед ашиглана. Нэг захиалга, нэг төлбөр хэвээр — үнэ нь хэсэг бүрээрээ тооцогдоно.</p>
+     <div class="form-grid">
+      <div><label class="field">Хаанаас эхлэх</label><select id="ct_from" onchange="document.getElementById('ct_nbox').style.display=this.value==='ext'?'block':'none'">${opts.join('')}</select></div>
+      <div id="ct_nbox"><label class="field">Нэмэх хоног</label><input id="ct_n" type="number" min="1" value="1"></div>
+      <div><label class="field">Энэ хэсгийн хямдрал (%)</label><input id="ct_pct" type="number" min="0" max="100" step="any" value="0"><div class="hint">0 = энгийн үнэ</div></div>
+     </div>
+     ${bk.discSegs&&bk.discSegs.length?`<div class="hint" style="margin-top:8px">Одоогийн хэсгүүд: ${discSegText(bk)}</div>`:''}`,
+    `<button class="btn btn-ghost" onclick="openDetail('${id}')">Болих</button>
+     <button class="btn btn-berry" onclick="doContinue('${id}')">Хадгалах</button>`);
+}
+function doContinue(id){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  const fromV=document.getElementById('ct_from').value;
+  const pct=Math.max(0,Math.min(100,parseFloat(document.getElementById('ct_pct').value)||0));
+  let from;
+  if(fromV==='ext'){
+    const n=parseInt(document.getElementById('ct_n').value)||0;
+    if(n<=0){toast('Хоногийн тоо оруулна уу','err');return;}
+    if(bk.rooms.some(r=>r.nights!=null&&+r.nights>0&&+r.nights!==bk.nights)){toast('Өрөө тус бүрийн өөр хоногтой захиалгад хоног нэмэхийг «✎ Засах»-аар хийнэ үү','err');return;}
+    for(const r of bk.rooms){ for(let i=0;i<n;i++){ const d=addDays(rCheckIn(bk,r),rNights(bk,r)+i); if(roomConflictOnDate(+r.num,d,id)){toast('№'+r.num+' өрөө '+fmtD(d)+'-нд өөр захиалгатай — нэмэх боломжгүй','err');return;} } }
+    from=bk.nights; bk.nights+=n;
+  } else from=parseInt(fromV)||0;
+  bk.discSegs=(bk.discSegs||[]).filter(g=>g.from!==from);
+  bk.discSegs.push({from,pct});
+  bk.discSegs.sort((a,b)=>a.from-b.from);
+  save();closeModal();renderAll();openDetail(id);
+  toast(fromV==='ext'?'Үргэлжлүүлэн нэмэгдлээ ✓':'Үнийн хэсэг хадгалагдлаа ✓','ok');
+}
+function clearDiscSegs(id){
+  const bk=S.bookings.find(b=>b.id===id); if(!bk)return;
+  bk.discSegs=[]; save();renderAll();openDetail(id);toast('Хэсгүүд арилгагдлаа (хоног хэвээр)');
+}
+
+/* ============================================================ 🚫 ЦУЦЛАЛТ БА БУЦААЛТ */
+let cxlFilter='all',cxlQ='';
+function cxlCalc(bk){
+  const prepaid=(bk.prepay&&bk.prepay.received)?(bk.prepay.amount||0):0;
+  const pays=bk.payments||[];
+  const legacy=(bk.finalPay&&bk.finalPay.received&&!pays.length)?(bk.finalPay.amount||0):0;
+  const paid=prepaid+pays.filter(spCounts).reduce((a,p)=>a+(p.amount||0),0)+legacy;
+  const refunded=(bk.refunds||[]).reduce((a,r)=>a+(r.amount||0),0);
+  const fee=bk.cancelInfo?(bk.cancelInfo.fee||0):0;
+  const due=Math.max(0,paid-fee-refunded);
+  const kept=Math.max(0,Math.min(fee,paid-refunded));
+  let st;
+  if(paid<=0) st='free';
+  else if(due<=0) st='done';
+  else if(refunded>0) st='part';
+  else st='wait';
+  return{paid,refunded,fee,due,kept,st};
+}
+function cxlRows(){
+  const rows=[];
+  (S.bookings||[]).filter(b=>b.status==='cancelled').forEach(b=>rows.push({kind:'cancelled',bk:b,when:(b.cancelInfo&&b.cancelInfo.at)||b.checkIn}));
+  (S.trash||[]).filter(t=>t.type==='booking'&&t.data).forEach(t=>rows.push({kind:'deleted',bk:t.data,trashId:t.id,when:t.deletedAt}));
+  rows.forEach(r=>{r.c=cxlCalc(r.bk);});
+  rows.sort((a,b)=>String(b.when).localeCompare(String(a.when)));
+  return rows;
+}
+function renderCxl(){
+  const box=document.getElementById('cxlList'); if(!box)return;
+  const all=cxlRows();
+  const need=all.filter(r=>r.c.due>0).length;
+  try{const tl=document.querySelector('nav.tabs button[data-tab="cxl"] .tl'); if(tl) tl.textContent='Цуцлалт'+(need?' ('+need+')':'');}catch(e){}
+  const sum=document.getElementById('cxlSum');
+  const nC=all.filter(r=>r.kind==='cancelled').length,nD=all.filter(r=>r.kind==='deleted').length;
+  const T=k=>all.reduce((a,r)=>a+r.c[k],0);
+  const card=(l,v,col)=>`<div class="card" style="padding:10px 14px;flex:1;min-width:140px"><div style="font-size:11px;color:var(--muted)">${l}</div><div style="font-size:18px;font-weight:800;color:${col||'var(--navy)'}">${v}</div></div>`;
+  sum.innerHTML=`<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${card('Цуцалсан / устгасан',nC+' / '+nD)}${card('Нийт авсан төлбөр',money(T('paid')))}${card('Суутгасан торгууль',money(T('kept')),'var(--green)')}${card('Буцаасан',money(T('refunded')))}${card('⚠️ Буцаах үлдэгдэл',money(T('due')),T('due')>0?'var(--red)':'var(--green)')}</div>`;
+  const fl=[['all','Бүгд'],['cancelled','Цуцалсан'],['deleted','Устгасан'],['need','Буцаах хэрэгтэй'],['done','Буцаалт дууссан']];
+  document.getElementById('cxlFilt').innerHTML=fl.map(([k,l])=>`<button class="btn ${cxlFilter===k?'btn-primary':'btn-ghost'} btn-sm" onclick="cxlFilter='${k}';renderCxl()">${l}</button>`).join('');
+  let rows=all;
+  if(cxlFilter==='cancelled'||cxlFilter==='deleted') rows=rows.filter(r=>r.kind===cxlFilter);
+  if(cxlFilter==='need') rows=rows.filter(r=>r.c.due>0);
+  if(cxlFilter==='done') rows=rows.filter(r=>r.c.st==='done'||r.c.st==='free');
+  const q=(cxlQ||'').trim().toLowerCase();
+  if(q) rows=rows.filter(r=>((r.bk.phone||'')+' '+(r.bk.name||'')).toLowerCase().includes(q));
+  if(!rows.length){box.innerHTML='<div class="card"><div class="empty">Бүртгэл алга.</div></div>';return;}
+  const STL={wait:['🔴 Буцаалт хүлээгдэж байна','#fde8ec','#a12b1f'],part:['🟡 Хэсэгчлэн буцаасан','#fdf1dc','#8a5a0a'],done:['🟢 Дууссан','#e8f4ec','#1f6b46'],free:['⚪ Төлбөргүй цуцлалт','#f0f1f3','#555']};
+  box.innerHTML=rows.map(r=>{
+    const b=r.bk,c=r.c,st=STL[c.st];
+    const days=Math.floor((Date.now()-new Date(r.when).getTime())/86400000);
+    const late=c.due>0&&days>=3?`<span class="pill" style="background:#a12b1f;color:#fff;font-size:10px">⏰ ${days} хоног өнгөрсөн</span>`:'';
+    const ci=b.cancelInfo;
+    const typ=r.kind==='deleted'?'🗑 Устгасан':(ci&&ci.type==='late'?'⏳ Хожуу хойшлол':'🚫 Цуцалсан');
+    const rooms=(b.rooms||[]).map(x=>'№'+x.num).join(', ');
+    const rfl=(b.refunds||[]).map(x=>{const a=accById(x.accountId);return `<div style="font-size:11.5px;color:var(--red)">↩ ${money(x.amount)} · ${x.date||''}${a?' · '+grEsc(a.name.split(' ')[0]):''}${x.reason?' · '+grEsc(x.reason):''}</div>`;}).join('');
+    const btns=(c.due>0?`<button class="btn btn-berry btn-sm" onclick="openCxlRefund('${r.kind}','${r.kind==='deleted'?r.trashId:b.id}')">↩ Буцаах ${money(c.due)}</button>`:'')
+      +(r.kind==='cancelled'?`<button class="btn btn-ghost btn-sm" onclick="openDetail('${b.id}')">Дэлгэрэнгүй</button>`:`<button class="btn btn-ghost btn-sm" onclick="restoreFromTrash('${r.trashId}')">↺ Сэргээх</button>`);
+    return `<div class="card" style="padding:12px 14px;margin-bottom:10px">
+      <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><b>${grEsc(b.phone||'')}${b.name?' · '+grEsc(b.name):''}</b> <span class="pill" style="font-size:10px">${typ}</span>
+          <div class="desc">Ирэх ${b.checkIn||''} · ${b.nights||0} хон · ${rooms} · ${r.kind==='deleted'?'Устгасан':'Цуцалсан'}: ${String(r.when||'').slice(0,10)}${ci&&ci.reason?' · '+grEsc(ci.reason):''}</div></div>
+        <div style="text-align:right"><span class="pill" style="background:${st[1]};color:${st[2]};font-size:11px">${st[0]}</span> ${late}</div>
+      </div>
+      <div class="row" style="gap:14px;flex-wrap:wrap;margin:8px 0;font-size:12.5px">
+        <span>Авсан: <b>${money(c.paid)}</b></span>
+        <span>Торгууль: <b>${ci&&ci.waived?'чөлөөлсөн':money(c.fee)}</b></span>
+        <span>Буцаасан: <b>${money(c.refunded)}</b></span>
+        <span style="color:${c.due>0?'var(--red)':'var(--green)'}">Буцаах: <b>${money(c.due)}</b></span>
+      </div>
+      ${rfl}
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${btns}</div>
+    </div>`;
+  }).join('');
+}
+function cxlFind(kind,id){
+  if(kind==='deleted'){const t=(S.trash||[]).find(x=>x.id===id);return t?t.data:null;}
+  return S.bookings.find(b=>b.id===id)||null;
+}
+function openCxlRefund(kind,id){
+  const bk=cxlFind(kind,id); if(!bk)return;
+  const c=cxlCalc(bk);
+  openModal('↩ Цуцлалтын буцаалт',
+    `<p class="hint" style="margin-bottom:10px">Авсан: <b>${money(c.paid)}</b> · Торгууль: <b>${bk.cancelInfo&&bk.cancelInfo.waived?'чөлөөлсөн':money(c.fee)}</b> · Буцаасан: <b>${money(c.refunded)}</b> · <b style="color:var(--red)">Буцаах: ${money(c.due)}</b></p>
+     <div class="form-grid">
+      <div><label class="field">Буцаах дүн (₮)</label><input id="cx_amt" type="number" min="0" value="${c.due}"></div>
+      <div><label class="field">Аль данснаас</label><select id="cx_acc">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===(bk.prepay&&bk.prepay.accountId)?'selected':''}>${a.name}</option>`).join('')}</select></div>
+      <div><label class="field">Огноо</label><input id="cx_date" type="date" value="${todayStr()}"></div>
+      <div><label class="field">Тэмдэглэл</label><input id="cx_note" placeholder="Жишээ: Хаанаар шилжүүлсэн"></div>
+     </div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Болих</button>
+     <button class="btn btn-berry" onclick="doCxlRefund('${kind}','${id}')">Буцаалт бүртгэх</button>`);
+}
+function doCxlRefund(kind,id){
+  const bk=cxlFind(kind,id); if(!bk)return;
+  const amt=parseInt(document.getElementById('cx_amt').value)||0;
+  if(amt<=0){toast('Дүн оруулна уу','err');return;}
+  const note=(document.getElementById('cx_note').value||'').trim();
+  bk.refunds=bk.refunds||[];
+  bk.refunds.push({amount:amt,accountId:document.getElementById('cx_acc').value,date:document.getElementById('cx_date').value,reason:'Цуцлалтын буцаалт'+(note?' · '+note:''),at:new Date().toISOString()});
+  save();closeModal();renderAll();toast('Буцаалт бүртгэгдлээ ↩','ok');
+}
+function renderAll(){renderCxl();renderRooms();renderRepairs();renderStaffHub();renderReminders();renderCalendar();renderList();renderMassage();renderInventory();renderStock();renderNormMonitor();renderMeals();renderSettings();renderReport();}
 /* ============================================================ ☁️ СИНК (Firebase) */
 const SYNC_KEY='gt_sync_cfg_v1';
 const DEFAULT_SYNC={databaseURL:'https://gurvan-tooroi-default-rtdb.firebaseio.com',path:'gt_system',enabled:true};
@@ -7478,7 +7855,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='9.26';
+const APP_VER='9.29';
 function applyRole(){
   const role=currentRole();
   if(role==='therapist'){
