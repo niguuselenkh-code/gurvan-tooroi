@@ -3102,6 +3102,11 @@ function renderSettings(){
         <span style="font-size:12px;color:var(--muted)">минут</span>
         <div class="hint" style="width:100%;margin-top:4px">Энэ хэмжээнээс хэтрэх нь бол автомат хувиарлалт тухайн захиалгыг өөр өдрөөс эхлүүлж (шаардвал ирсэн өдрөөс) ачааллыг тараана. 300м = 5 цаг.</div>
       </div>
+      <div class="row" style="align-items:center;gap:8px;margin-bottom:12px;background:var(--soft);padding:9px 11px;border-radius:9px;flex-wrap:wrap">
+        <label style="font-size:13px;font-weight:600">Автомат хувиарлалт эхлэх огноо</label>
+        <input type="date" value="${planFrom()}" style="width:150px" onchange="S.msgFrom=this.value||'2026-12-01';save();toast('Хадгаллаа','ok')">
+        <div class="hint" style="width:100%;margin-top:4px">«🎯 Автомат төлөвлөгөө» энэ өдрөөс эхлэн хувиарлана. Үүнээс өмнөх бүртгэлд хүрэхгүй.</div>
+      </div>
       ${msgRuleRow('adult','Том хүн','Сондгой хоногийн нэмэлт (үсний спа)')}
       ${msgRuleRow('child','Хүүхэд (4-13)','Бариа хооронд ээлжлэх эмчилгээ (сондгой хоногт бариагаар эхэлнэ)')}
       ${msgRuleRow('water','Усанд оруулах (0-3)','Бариа хооронд ээлжлэх эмчилгээ (сондгой хоногт бариагаар эхэлнэ)')}
@@ -3485,13 +3490,18 @@ function migrateRoomCells(cells,people){
 function msgCfg(cat){return (S.msgDefaults&&S.msgDefaults[cat])||{};}
 function isSummer(d){const md=(d||'').slice(5);return md>='06-20'&&md<='08-20';}
 
+// Өнгөрсөн өдрийн бариа/эмчилгээний бүртгэлийг систем автоматаар устгах, өөрчлөхгүй — зөвхөн хэрэглэгч өөрөө устгана
+let PLAN_FORCE=false;
+function planFrom(){ return S.msgFrom||'2026-12-01'; }
+function isPastD(d){ if(PLAN_FORCE&&d>=planFrom()) return false; return d<todayStr(); }
+function pastHasRec(cells){ let r=false; Object.keys(cells||{}).forEach(rn=>Object.keys(cells[rn]||{}).forEach(k=>{const c=cells[rn][k]; if(c&&(c.done||(c.svc&&c.svc!=='rest')))r=true;})); return r; }
 function ensurePlan(bk){
   bk.msgPlan=bk.msgPlan||{};
   const valid={};
   bk.rooms.forEach(r=>{const ci=rCheckIn(bk,r),n=rNights(bk,r);for(let i=0;i<n;i++){const d=addDays(ci,i);valid[d]=valid[d]||{};valid[d][r.num]=r;}});
   Object.keys(bk.msgPlan).forEach(d=>{
-    if(!valid[d]){delete bk.msgPlan[d];return;}
-    Object.keys(bk.msgPlan[d]).forEach(rn=>{if(!valid[d][rn])delete bk.msgPlan[d][rn];});
+    if(!valid[d]){ if(isPastD(d)&&pastHasRec(bk.msgPlan[d])) return; delete bk.msgPlan[d];return;}
+    Object.keys(bk.msgPlan[d]).forEach(rn=>{if(!valid[d][rn]){ if(isPastD(d)&&pastHasRec({[rn]:bk.msgPlan[d][rn]})) return; delete bk.msgPlan[d][rn];}});
   });
   Object.keys(valid).forEach(d=>{
     bk.msgPlan[d]=bk.msgPlan[d]||{};
@@ -3506,6 +3516,7 @@ function setAutoCell(bk,d,rn,key,svc){
   bk.msgPlan[d]=bk.msgPlan[d]||{};bk.msgPlan[d][rn]=bk.msgPlan[d][rn]||{};
   const cur=bk.msgPlan[d][rn][key];
   if(cur&&(cur.done||cur.manual))return; // хийсэн / гараар оруулсан бол хэвээр
+  if(cur&&isPastD(d)&&cur.svc&&cur.svc!=='rest')return; // өнгөрсөн өдрийн бүртгэлийг автоматаар өөрчлөхгүй
   bk.msgPlan[d][rn][key]={svc,done:false,billed:false,time:cur?cur.time:'',planned:true};
 }
 /* Ачаалал тэнцвэржүүлсэн автомат хувиарлалт.
@@ -3684,7 +3695,7 @@ function fixBonusSpa(){
       if(pD.length%2===1&&pD.length>=3) return;
       days.forEach(d=>roomPeople(r,d).filter(p=>p.cat==='adult').forEach(p=>{
         const c=bk.msgPlan[d]&&bk.msgPlan[d][r.num]&&bk.msgPlan[d][r.num][p.key];
-        if(c&&c.svc===bonus&&c.planned&&!c.manual&&!c.done) bk.msgPlan[d][r.num][p.key]={svc:'rest',done:false,billed:false,time:c.time||'',planned:true};
+        if(c&&!isPastD(d)&&c.svc===bonus&&c.planned&&!c.manual&&!c.done) bk.msgPlan[d][r.num][p.key]={svc:'rest',done:false,billed:false,time:c.time||'',planned:true};
       }));
     });
   });
@@ -3702,7 +3713,7 @@ function cleanNoMsg(bk){
       const d=addDays(ci,i); if(!noMsgIdx(bk,daysBetween(bk.checkIn,d))) continue;
       roomPeople(r,d).forEach(p=>{
         const c=bk.msgPlan[d]&&bk.msgPlan[d][r.num]&&bk.msgPlan[d][r.num][p.key];
-        if(c&&c.svc!=='rest'&&!c.done&&!c.manual) bk.msgPlan[d][r.num][p.key]={svc:'rest',done:false,billed:false,time:c.time||'',planned:true};
+        if(c&&!isPastD(d)&&c.svc!=='rest'&&!c.done&&!c.manual) bk.msgPlan[d][r.num][p.key]={svc:'rest',done:false,billed:false,time:c.time||'',planned:true};
       });
     }
   });
@@ -3714,7 +3725,7 @@ function fixNoMsgCells(){
       for(let i=0;i<n;i++){ const d=addDays(ci,i);
         roomPeople(r,d).forEach(p=>{ if(msgCatOn(bk,p.cat)&&!noMsgIdx(bk,daysBetween(bk.checkIn,d))) return;
           const c=bk.msgPlan[d]&&bk.msgPlan[d][r.num]&&bk.msgPlan[d][r.num][p.key];
-          if(c&&c.svc!=='rest'&&c.planned&&!c.manual&&!c.done) bk.msgPlan[d][r.num][p.key]={svc:'rest',done:false,billed:false,time:c.time||'',planned:true}; }); } }); });
+          if(c&&!isPastD(d)&&c.svc!=='rest'&&c.planned&&!c.manual&&!c.done) bk.msgPlan[d][r.num][p.key]={svc:'rest',done:false,billed:false,time:c.time||'',planned:true}; }); } }); });
 }
 function fixKidOdd(){
   if(S.kidOddFix) return; S.kidOddFix=true;
@@ -3731,12 +3742,15 @@ function fixKidOdd(){
 function ensureAllPlans(){fixBonusSpa();fixKidOdd();fixNoMsgCells();S.bookings.filter(b=>b.status!=='cancelled').forEach(bk=>{ensurePlan(bk);cleanNoMsg(bk);});}
 // Бүгдийг дахин — ачааллыг бүх захиалга дээр тэгшитгэнэ
 function autoPlanAll(){
-  const td0=todayStr();
+  const td0=planFrom();   // хувиарлалт эхлэх огноо (анхдагч 12-р сарын 1) — үүнээс өмнөхийг хөндөхгүй
   const active=S.bookings.filter(b=>b.status!=='cancelled'&&bookingCheckoutDate(b)>=td0);
-  active.forEach(bk=>ensurePlan(bk));
-  const load=loadMapFrom(active,true); // зөвхөн хийчихсэн нь суурь
-  // Богино амралттайг эхэлж (сонголт багатай)
-  active.slice().sort((a,b)=>a.nights-b.nights).forEach(bk=>placeBooking(bk,load));
+  PLAN_FORCE=true;
+  try{
+    active.forEach(bk=>ensurePlan(bk));
+    const load=loadMapFrom(active,true); // зөвхөн хийчихсэн нь суурь
+    // Богино амралттайг эхэлж (сонголт багатай)
+    active.slice().sort((a,b)=>a.nights-b.nights).forEach(bk=>placeBooking(bk,load));
+  }finally{ PLAN_FORCE=false; }
   save();renderAll();toast('Автомат төлөвлөгөө үүслээ ✓','ok');
 }
 
@@ -8951,7 +8965,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.7';
+const APP_VER='10.9';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
