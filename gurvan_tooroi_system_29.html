@@ -3922,7 +3922,8 @@ function roomSummary(bk,room,date){
     Object.keys(nd).forEach(k=>{need[k]=(need[k]||0)+nd[k]; cc.need[k]=(cc.need[k]||0)+nd[k];});
     let dBar=0;
     t.pDays.forEach(d=>{const c=bk.msgPlan[d]&&bk.msgPlan[d][room.num]&&bk.msgPlan[d][room.num][t.p.key];
-      if(c&&c.done&&c.svc!=='rest'){const nk=needKey(t.p.cat,c.svc,bar); done[nk]=(done[nk]||0)+1; cc.done[nk]=(cc.done[nk]||0)+1; if(c.svc===bar)dBar++;}});
+      if(c&&c.done&&c.svc!=='rest'){const nk=needKey(t.p.cat,c.svc,bar); done[nk]=(done[nk]||0)+1; cc.done[nk]=(cc.done[nk]||0)+1; if(c.svc===bar)dBar++;}
+      if(c&&c.also&&c.also.done&&c.also.svc!=='rest'){const nk=needKey(t.p.cat,c.also.svc,bar); done[nk]=(done[nk]||0)+1; cc.done[nk]=(cc.done[nk]||0)+1; if(c.also.svc===bar)dBar++;}});
     let i=t.pDays.indexOf(date); if(i<0) i=date>t.pDays[t.pDays.length-1]?t.pDays.length-1:-1;
     if(i>=0){ const exp=Math.min(nd[bar]||0,kidOdd(t.p.cat,L)?Math.ceil((i+1)/2):Math.floor((i+1)/2)); if(exp>dBar){ behind+=exp-dBar; behindBy[t.p.cat]=(behindBy[t.p.cat]||0)+exp-dBar; } }
     remain+=Math.max(0,(nd[bar]||0)-dBar); if((nd[bar]||0)>dBar) remainBy[t.p.cat]=(remainBy[t.p.cat]||0)+(nd[bar]||0)-dBar;
@@ -4047,7 +4048,7 @@ function openRoomLog(bkId,rn){
     let card=c.card; if(card===undefined){ Object.keys(bk.msgPlan).forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][p.key]; if(x&&x.card===true)card=true;}); }
     const sug=done?c.svc:easySuggest(bk,{num:rn},p,date); const sv=svcById(sug);
     const t=buildTasks(bk).find(x=>+x.r.num===+rn&&x.p.key===p.key); let prog='';
-    if(t){const nd=personNeed(p,t.pDays.length); const dn={}; t.pDays.forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][p.key]; if(x&&x.done&&x.svc!=='rest'){const nk=needKey(p.cat,x.svc,msgCfg(p.cat).baria); dn[nk]=(dn[nk]||0)+1;}});
+    if(t){const nd=personNeed(p,t.pDays.length); const dn={}; t.pDays.forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][p.key]; if(x&&x.done&&x.svc!=='rest'){const nk=needKey(p.cat,x.svc,msgCfg(p.cat).baria); dn[nk]=(dn[nk]||0)+1;} if(x&&x.also&&x.also.done&&x.also.svc!=='rest'){const nk=needKey(p.cat,x.also.svc,msgCfg(p.cat).baria); dn[nk]=(dn[nk]||0)+1;}});
       prog=Array.from(new Set(Object.keys(nd).concat(Object.keys(dn)))).map(k=>svcShort(k)+' '+(dn[k]||0)+'/'+Math.max(nd[k]||0,dn[k]||0)).join(' · ');}
     const bB=(v,l)=>`<button class="btn btn-sm" ${done?'disabled':''} style="padding:7px 14px;font-size:13px;${card===v?'background:#1f6b46;color:#fff':'background:#fff;border:1px solid var(--line)'}" onclick="rlCard('${p.key}',${v})">${l}</button>`;
     h+=`<div style="border:1px solid var(--line);border-left:6px solid ${clr};border-radius:12px;padding:9px 10px;margin-bottom:10px">
@@ -4058,6 +4059,7 @@ function openRoomLog(bkId,rn){
       <textarea rows="2" style="width:100%;margin-bottom:6px;font-size:13px" placeholder="📌 Картан дээрх онцлох зүйл (харшил, анхаарах зүйл г.м)" onchange="rlNote('${p.key}',this.value)">${grEsc(personCardNote(bk,rn,p.key))}</textarea>
       ${done?'':`<select style="width:100%;margin-bottom:6px" onchange="rlSvc('${p.key}',this.value)">${opts(sug)}</select>`}
       <button class="btn" style="width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:12px;${done?'background:#1f6b46;color:#fff':'background:#fff;color:'+clr+';border:2px solid '+clr}" onclick="rlTap('${p.key}','${sug}')">${done?'✓ '+(sv?sv.name:'')+(c.time?' · '+c.time:'')+' (дарвал буцна)':'✓ '+(sv?sv.name:'')+' хийсэн'}</button>
+      ${c.svc==='rest'&&!c.also?'':(c.also?`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><div style="font-size:12px;color:var(--muted);margin-bottom:4px">➕ Мөн өдөр нэмж хийх</div><select style="width:100%;margin-bottom:6px" ${c.also.done?'disabled':''} onchange="rlAlsoSvc('${p.key}',this.value)">${opts(c.also.svc)}</select><div style="display:flex;gap:6px"><button class="btn" style="flex:1;padding:11px;font-size:15px;font-weight:700;border-radius:12px;${c.also.done?'background:#1f6b46;color:#fff':'background:#fff;color:'+clr+';border:2px solid '+clr}" onclick="rlAlsoTap('${p.key}')">${c.also.done?'✓ Хийсэн':'Хийсэн болгох'}</button><button class="btn btn-ghost btn-sm" onclick="rlAlsoDel('${p.key}')">✕</button></div></div>`:`<button class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%" onclick="rlAlsoAdd('${p.key}')">➕ Мөн өдөр бас нэг үйлчилгээ нэмэх (бариа + шөл г.м)</button>`)}
     </div>`;
   });
   // Авсан тос, нэмэлтүүд
@@ -4075,6 +4077,10 @@ function openRoomBuy(bkId,rn){
 function rlCell(key){const {bkId,rn}=window.__rl; const bk=S.bookings.find(b=>b.id===bkId); ensurePlan(bk); return {bk,rn,c:bk.msgPlan[msgDate||todayStr()][rn][key]};}
 function personCardNote(bk,rn,key){ let note=''; Object.keys(bk.msgPlan||{}).sort().forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][key]; if(x&&x.cardNote)note=x.cardNote;}); return note; }
 function rlNote(key,v){const {bk,rn}=rlCell(key); v=(v||'').trim(); Object.keys(bk.msgPlan).forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][key]; if(x){delete x.cardNote;}}); const c=bk.msgPlan[msgDate||todayStr()][rn][key]; if(v){c.cardNote=v; const me=(typeof meTherapist==='function'&&meTherapist())||null; if(me)c.cardNoteBy=me.id;} save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
+function rlAlsoAdd(key){const {bk,rn,c}=rlCell(key); const person=roomPeople(bk.rooms.find(r=>+r.num===+rn),msgDate||todayStr()).find(p=>p.key===key); const cfg=msgCfg(person?person.cat:'child'); const bar=cfg.baria||'ms_baria'; const other=(cfg.rotate||[]).find(x=>x!==bar)||'rest'; c.also={svc:(c.svc===bar?other:bar),done:false,billed:false,time:''}; save(); openRoomLog(bk.id,rn);}
+function rlAlsoSvc(key,v){const {c}=rlCell(key); if(c.also&&!c.also.done){c.also.svc=v;} save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
+function rlAlsoDel(key){const {bk,rn,c}=rlCell(key); if(c.also&&c.also.done){ togglePersonDone(bk.id,msgDate||todayStr(),rn,key,false,true);} delete c.also; save(); openRoomLog(bk.id,rn);}
+function rlAlsoTap(key){const {bk,rn,c}=rlCell(key); if(!c.also)return; if(c.also.done){togglePersonDone(bk.id,msgDate||todayStr(),rn,key,false,true);} else { let card=c.card; if(card===undefined){Object.keys(bk.msgPlan).forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][key]; if(x&&x.card===true)card=true;});} if(card===undefined){toast('Эхлээд «Асуумж карт бөглөсөн үү?» гэдэгт Тийм / Үгүй сонгоно уу','err');return;} togglePersonDone(bk.id,msgDate||todayStr(),rn,key,true,true);} openRoomLog(bk.id,rn);}
 function rlCard(key,v){const {c}=rlCell(key); c.card=v; const me=(typeof meTherapist==='function'&&meTherapist())||null; c.cardBy=me?me.id:(c.cardBy||''); c.cardAt=new Date().toISOString(); save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
 function rlSvc(key,v){const {c}=rlCell(key); c.svc=v; c.manual=true; c.planned=true; save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
 function rlTap(key,svc){
@@ -4171,12 +4177,12 @@ function setCellTime(bkId,date,roomNum,key,val){
   const cell=bk.msgPlan[date]?.[roomNum]?.[key];if(!cell)return;
   cell.time=val;save();renderMassage();
 }
-function togglePersonDone(bkId,date,roomNum,key,checked){
+function togglePersonDone(bkId,date,roomNum,key,checked,sub){
   const bk=S.bookings.find(b=>b.id===bkId);if(!bk)return;ensurePlan(bk);
-  const room=bk.rooms.find(r=>+r.num===+roomNum);const cell=bk.msgPlan[date]?.[roomNum]?.[key];if(!cell||!room)return;
+  const room=bk.rooms.find(r=>+r.num===+roomNum);let cell=bk.msgPlan[date]?.[roomNum]?.[key];if(sub&&cell)cell=cell.also;if(!cell||!room)return;
   const person=roomPeople(room,date).find(p=>p.key===key);
   const svc=svcById(cell.svc);
-  const ekey='msg:'+bkId+':'+date+':'+roomNum+':'+key;
+  const ekey='msg:'+bkId+':'+date+':'+roomNum+':'+key+(sub?':x':'');
   bk.extras=bk.extras||[];cell.done=checked;
   if(checked && !cell.time){ const nw=new Date(); cell.time=pad(nw.getHours())+':'+pad(nw.getMinutes()); }
   // Нэмэлт төлбөртэй үйлчилгээ
@@ -9047,7 +9053,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.24';
+const APP_VER='10.25';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
