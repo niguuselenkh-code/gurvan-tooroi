@@ -3793,17 +3793,18 @@ function qlParse(text,date){
     if(!pm){errs.push(seg+' → хүн (т / х / н) танигдсангүй');return;}
     const sid=QL_SVC[code];
     if(!sid||!svcById(sid)){errs.push(seg+' → үйлчилгээ «'+(rest[1]||'')+'» танигдсангүй');return;}
-    const o=occ.find(x=>x.roomNum===room);
+    const o=occ.find(x=>x.dispNum===room)||occ.find(x=>x.roomNum===room);
     if(!o){errs.push(seg+' → №'+room+' өрөө энэ өдөр хүнтэй биш');return;}
+    const dispRoom=room; room=o.roomNum;
     ensurePlan(o.bk);
     const cat=QL_CAT[pm[1]],cnt=Math.max(1,parseInt(pm[2])||1);
     const cells=o.bk.msgPlan[date]&&o.bk.msgPlan[date][room]||{};
     const ppl=roomPeople(o.room,date).filter(p=>p.cat===cat&&cells[p.key]&&!cells[p.key].done&&!used.has(room+':'+p.key));
     ppl.sort((a,b)=>((cells[b.key].svc===sid)-(cells[a.key].svc===sid)));
-    if(ppl.length<cnt){errs.push(seg+' → №'+room+' өрөөнд '+catLabel(cat)+' '+ppl.length+' хүн л үлдсэн');return;}
+    if(ppl.length<cnt){errs.push(seg+' → №'+dispRoom+' өрөөнд '+catLabel(cat)+' '+ppl.length+' хүн л үлдсэн');return;}
     const t=th?(S.therapists||[])[th-1]:null;
     if(th&&!t){errs.push(seg+' → #'+th+' бариач байхгүй');return;}
-    ppl.slice(0,cnt).forEach(p=>{used.add(room+':'+p.key);res.push({bk:o.bk,room,key:p.key,label:'№'+room+' '+p.label,sid,time,th:t?t.id:null});});
+    ppl.slice(0,cnt).forEach(p=>{used.add(room+':'+p.key);res.push({bk:o.bk,room,key:p.key,label:'№'+dispRoom+' '+p.label,sid,time,th:t?t.id:null});});
   });
   return {res,errs};
 }
@@ -3869,10 +3870,10 @@ function openEasyLog(){
   const body=document.getElementById('modalBody'); const sc=body?body.scrollTop:0;
   let h='';
   if(!rooms.length) h='<div class="empty">Энэ өдөр буудаллаж буй зочин алга.</div>';
-  rooms.forEach(({bk,room,roomNum})=>{
+  rooms.forEach(({bk,room,roomNum,dispNum})=>{
     ensurePlan(bk);
     const cells=bk.msgPlan[msgDate][roomNum]||{};
-    h+=`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px"><div style="font-weight:800;font-size:17px;margin-bottom:6px">№${roomNum} <span style="font-size:12px;color:var(--muted);font-weight:500">${grEsc(bk.name||'')}</span></div>`;
+    h+=`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px"><div style="font-weight:800;font-size:17px;margin-bottom:6px">№${dispNum||roomNum} <span style="font-size:12px;color:var(--muted);font-weight:500">${grEsc(bk.name||'')}</span></div>`;
     roomPeople(room,msgDate).forEach(p=>{
       const c=cells[p.key]||{}; const clr=MC_CLR[p.cat]; const done=!!c.done;
       if(msgOffDay(bk,p,msgDate,c)){ h+=`<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span style="width:6px;align-self:stretch;border-radius:4px;background:${clr}"></span><div style="flex:1;font-size:14px;font-weight:600">${p.label}</div><span style="font-size:12px;color:#6a3fb5">🏷 бариагүй</span><button class="btn btn-sm" style="background:#fff;border:1px solid var(--line)" onclick="easyForce('${bk.id}',${roomNum},'${p.key}')">＋</button></div>`; return; }
@@ -3937,7 +3938,7 @@ const CAT_BAR_LBL={adult:'Т бариа',child:'Х бариа',water:'Ус (0-3)
 function catBarText(by){ return ['adult','child','water'].filter(c=>by&&by[c]>0).map(c=>CAT_BAR_LBL[c]+' '+by[c]).join(' · '); }
 function msgRoomsAlerts(date){
   const out=[];
-  roomsOccupiedOn(date).forEach(({bk,room,roomNum})=>{
+  roomsOccupiedOn(date).forEach(({bk,room,roomNum,dispNum})=>{
     const sm=roomSummary(bk,room,date);
     const end=addDays(rCheckIn(bk,room),rNights(bk,room));
     if(sm.behind>0) out.push({roomNum,txt:catBarText(sm.behindBy)+' дутуу',lvl:2});
@@ -3955,7 +3956,7 @@ function renderMsgRooms(){
   h+=cardBanner(msgDate);
   const cardRowsAll=cardRowsFor(msgDate);
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px">';
-  rooms.forEach(({bk,room,roomNum})=>{
+  rooms.forEach(({bk,room,roomNum,dispNum})=>{
     ensurePlan(bk);
     const cells=(bk.msgPlan[msgDate]&&bk.msgPlan[msgDate][roomNum])||{};
     const sm=roomSummary(bk,room,msgDate);
@@ -3965,7 +3966,7 @@ function renderMsgRooms(){
     const prog=['adult','child','water'].filter(ct=>sm.cats[ct]).map(ct=>{ const cc=sm.cats[ct], ks=Array.from(new Set(Object.keys(cc.need).concat(Object.keys(cc.done))));
       return `<div style="display:flex;gap:5px;align-items:baseline;line-height:1.5"><span style="width:8px;height:8px;border-radius:50%;background:${MC_CLR[ct]};flex-shrink:0;position:relative;top:-1px"></span><b style="color:${MC_CLR[ct]};font-size:10.5px;min-width:22px">${CL[ct]}</b><span>${ks.map(k=>svcShort(k)+' '+(cc.done[k]||0)+'/'+Math.max(cc.need[k]||0,cc.done[k]||0)).join(' · ')||'—'}</span></div>`; }).join('');
     h+=`<div class="card" style="padding:9px 10px;cursor:pointer;${sm.behind?'border-color:#d9534f':''}" onclick="openRoomLog('${bk.id}',${roomNum})">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">🛏 №${roomNum}</b>${sm.behind?`<span class="pill" style="background:#fde8ec;color:#a12b1f;font-size:10px">⚠ ${catBarText(sm.behindBy)} дутуу</span>`:''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">🛏 №${dispNum||roomNum}</b>${sm.behind?`<span class="pill" style="background:#fde8ec;color:#a12b1f;font-size:10px">⚠ ${catBarText(sm.behindBy)} дутуу</span>`:''}</div>
       <div style="font-size:12px;color:var(--muted);margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${grEsc(bk.name||bk.phone||'')}</div>
       ${(()=>{ const rr=cardRowsAll.filter(x=>+x.roomNum===+roomNum&&x.bk.id===bk.id); if(!rr.length) return ''; const ok=rr.filter(x=>x.hasCard).length, all=rr.length;
         return ok===all?`<div style="display:inline-block;background:#e3f3e8;color:#1f6b46;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-bottom:4px">📝 Карт бөглөсөн ✓</div>`
@@ -3981,7 +3982,7 @@ function renderMsgRooms(){
 // Карт нь хүн бүрт нэг удаа (буудаллах хугацаанд). «Тийм» гэж анх тэмдэглэсэн өдөр тэр өдрийн карт болно.
 function cardRowsFor(date){
   const out=[];
-  roomsOccupiedOn(date).forEach(({bk,room,roomNum})=>{
+  roomsOccupiedOn(date).forEach(({bk,room,roomNum,dispNum})=>{
     ensurePlan(bk);
     roomPeople(room,date).forEach(p=>{
       const days=Object.keys(bk.msgPlan||{}).sort();
@@ -3989,7 +3990,7 @@ function cardRowsFor(date){
       days.forEach(d=>{ const x=bk.msgPlan[d]&&bk.msgPlan[d][roomNum]&&bk.msgPlan[d][roomNum][p.key]; if(x&&x.card===true&&!firstYes){ firstYes=d; rec=x; } });
       const c=(bk.msgPlan[date]&&bk.msgPlan[date][roomNum]&&bk.msgPlan[date][roomNum][p.key])||{};
       const served=c.svc&&c.svc!=='rest';
-      out.push({bk,room,roomNum,p,c,served,hasCard:!!firstYes&&firstYes<=date,filledToday:firstYes===date,by:rec?rec.cardBy:'',at:rec?rec.cardAt:'',asked:c.card===false});
+      out.push({bk,room,roomNum,dispNum,p,c,served,hasCard:!!firstYes&&firstYes<=date,filledToday:firstYes===date,by:rec?rec.cardBy:'',at:rec?rec.cardAt:'',asked:c.card===false});
     });
   });
   return out;
@@ -4013,7 +4014,7 @@ function openCardCheck(){
   const q=cardQ.replace(/\D/g,'');
   const match=r=>!q||String(r.bk.phone||'').replace(/\D/g,'').includes(q);
   const line=(r,warn)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0;font-size:13px">
-      <div><b>№${r.roomNum}</b> · ${grEsc(r.p.label)}<div style="font-size:11.5px;color:var(--muted)">${grEsc(r.bk.name||'')} · 📞 ${grEsc(r.bk.phone||'—')}</div>${personCardNote(r.bk,r.roomNum,r.p.key)?`<div style="font-size:12px;color:#7a5a00">📌 ${grEsc(personCardNote(r.bk,r.roomNum,r.p.key))}</div>`:''}</div>
+      <div><b>№${r.dispNum||r.roomNum}</b> · ${grEsc(r.p.label)}<div style="font-size:11.5px;color:var(--muted)">${grEsc(r.bk.name||'')} · 📞 ${grEsc(r.bk.phone||'—')}</div>${personCardNote(r.bk,r.roomNum,r.p.key)?`<div style="font-size:12px;color:#7a5a00">📌 ${grEsc(personCardNote(r.bk,r.roomNum,r.p.key))}</div>`:''}</div>
       <div style="text-align:right;font-size:11.5px;color:${warn?'#a12b1f':'var(--muted)'}">${warn?(r.asked?'Үгүй гэсэн':'Асуугаагүй'):thn(r.by)+(r.at?'<br>'+new Date(r.at).toTimeString().slice(0,5):'')}</div></div>`;
   const cnt=(S.cardCounts||{})[date];
   const byTh={}; st.filled.forEach(r=>{const k=thn(r.by); byTh[k]=(byTh[k]||0)+1;});
@@ -4067,7 +4068,7 @@ function openRoomLog(bkId,rn){
   // Авсан тос, нэмэлтүүд
   const rx=[]; (bk.extras||[]).forEach(e=>{ const pk=e._msgKey?e._msgKey.split(':'):[]; const hit=(e.roomNum!=null&&+e.roomNum===+rn)||(pk[3]!=null&&+pk[3]===+rn)||(e.name||'').includes('(№'+rn+')')||(e.name||'').includes('(№'+rn+','); if(hit) rx.push(e); });
   h+=`<div style="border:1px dashed var(--line);border-radius:12px;padding:9px 10px;margin-bottom:6px"><div style="font-weight:700;font-size:14px;margin-bottom:5px">🧴 Авсан тос, нэмэлтүүд</div>${rx.length?rx.map(e=>`<div style="display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px solid #f1eef2"><span style="min-width:0">${grEsc((e.name||'').replace(/ \(№\d+[^)]*\)/,''))}${(e.qty||1)>1?' ×'+e.qty:''}</span><b style="flex-shrink:0">${money((e.price||0)*(e.qty||1))}</b></div>`).join(''):'<div class="hint">Одоогоор алга.</div>'}<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="openRoomBuy('${bkId}',${rn})">➕ Тос / нэмэлт нэмэх</button></div>`;
-  openModal('🛏 №'+rn+' өрөө',h,`<button class="btn btn-primary" onclick="closeModal()">Болсон</button>`);
+  openModal('🛏 №'+((roomsOccupiedOn(date).find(o=>o.bk.id===bk.id&&+o.roomNum===+rn)||{}).dispNum||rn)+' өрөө',h,`<button class="btn btn-primary" onclick="closeModal()">Болсон</button>`);
   const nb=document.getElementById('modalBody'); if(nb) nb.scrollTop=sc;
 }
 function openRoomBuy(bkId,rn){
@@ -4162,11 +4163,13 @@ function roomsOccupiedOn(date){
   S.bookings.filter(b=>b.status!=='cancelled').forEach(bk=>{
     const nums=effectiveRoomsForDate(bk,date);
     nums.forEach(n=>{
-      const k=bk.id+':'+(+n); if(seen.has(k))return; seen.add(k);   // нэг захиалгын нэг өрөө нэг л удаа
-      const room=bk.rooms.find(r=>+r.num===+n);if(room)out.push({roomNum:+n,bk,room});
+      // 1 өрөөтэй захиалга өөр өрөөнд шилжсэн бол төлөвлөгөө үндсэн өрөөний дугаараар хадгалагдана, харин харуулах дугаар нь шинэ өрөө
+      const planN=(bk.rooms.length===1)?+bk.rooms[0].num:+n;
+      const k=bk.id+':'+planN; if(seen.has(k))return; seen.add(k);   // нэг захиалгын нэг өрөө нэг л удаа
+      const room=bk.rooms.find(r=>+r.num===planN);if(room)out.push({roomNum:planN,dispNum:+n,bk,room});
     });
   });
-  return out.sort((a,b)=>a.roomNum-b.roomNum);
+  return out.sort((a,b)=>a.dispNum-b.dispNum);
 }
 function setPersonCell(bkId,date,roomNum,key,svc){
   const bk=S.bookings.find(b=>b.id===bkId);if(!bk)return;ensurePlan(bk);
@@ -4222,7 +4225,7 @@ const DAYSTATUS=[['normal','Хэвийн'],['off','Бариач амарсан']
 function dayStats(date){
   ensureAllPlans();
   const st={adult:0,child:0,water:0,adultAll:0,childAll:0,waterAll:0,total:0,done:0,mins:0,freeMins:0};
-  roomsOccupiedOn(date).forEach(({bk,room,roomNum})=>{
+  roomsOccupiedOn(date).forEach(({bk,room,roomNum,dispNum})=>{
     const cells=bk.msgPlan[date]?.[roomNum];if(!cells)return;
     roomPeople(room,date).forEach(p=>{
       st[p.cat+'All']++;                       // тухайн өдөр буудалж байгаа
@@ -4338,7 +4341,7 @@ function renderMassageGrid(){
   rooms.forEach(({bk})=>ensurePlan(bk));
   let rowsH='';
   let cardsH='';
-  rooms.forEach(({roomNum,bk,room})=>{
+  rooms.forEach(({roomNum,bk,room,dispNum})=>{
     const people=roomPeople(room,msgDate);
     const cells=bk.msgPlan[msgDate][roomNum]||{};
     const totalNights=daysBetween(bookingCheckinDate(bk),bookingCheckoutDate(bk));
@@ -4351,7 +4354,7 @@ function renderMassageGrid(){
       const svc=svcById(c.svc);
       const free=svc&&svc.therapist===false;
       rowsH+=`<tr class="${off?'offday':''} ${c.done?'rdone':''}">
-        ${pi===0?`<td class="rmc" rowspan="${people.length}"><b>№${roomNum}</b><div class="sm">${bk.name||bk.phone}</div><div class="sm" style="color:var(--berry);font-weight:700">${nightsInfo}</div></td>`:''}
+        ${pi===0?`<td class="rmc" rowspan="${people.length}"><b>№${dispNum||roomNum}</b><div class="sm">${bk.name||bk.phone}</div><div class="sm" style="color:var(--berry);font-weight:700">${nightsInfo}</div></td>`:''}
         <td class="pc"><span class="cb ${p.cat}"></span>${p.label}</td>
         <td><select ${c.done?'disabled':''} onchange="setPersonCell('${bk.id}','${msgDate}',${roomNum},'${p.key}',this.value)">${svcSelectOpts(c.svc,c.planned||c.manual||c.done||c.svc!=='rest')}</select></td>
         <td class="mc">${m?m+'м':'—'}${free?'<span class="par">зэрэг</span>':''}</td>
@@ -4375,7 +4378,7 @@ function renderMassageGrid(){
       </div>`;
     });
     cardsH+=`<div class="msg-room-card ${off?'offday':''}">
-      <div class="msg-room-h"><b>№${roomNum}</b><span class="sm">${bk.name||bk.phone}</span><span class="sm" style="color:var(--berry);font-weight:700">${nightsInfo}</span></div>
+      <div class="msg-room-h"><b>№${dispNum||roomNum}</b><span class="sm">${bk.name||bk.phone}</span><span class="sm" style="color:var(--berry);font-weight:700">${nightsInfo}</span></div>
       ${roomCards}
     </div>`;
   });
@@ -4388,7 +4391,7 @@ function renderMassageGrid(){
 let msgCalYM=null;
 function msgDayCounts(date){
   let total=0,done=0;
-  roomsOccupiedOn(date).forEach(({bk,room,roomNum})=>{
+  roomsOccupiedOn(date).forEach(({bk,room,roomNum,dispNum})=>{
     const cells=bk.msgPlan?.[date]?.[roomNum];if(!cells)return;
     roomPeople(room,date).forEach(p=>{
       const c=cells[p.key];
@@ -4401,7 +4404,7 @@ const MC_CLR={adult:'#3b6fd4',child:'#e08a1e',water:'#1fa37a'};
 const MC_LBL={adult:'Том',child:'4-13',water:'0-3'};
 function msgDayCatCounts(date){
   const o={adult:{n:0,d:0},child:{n:0,d:0},water:{n:0,d:0}};
-  roomsOccupiedOn(date).forEach(({bk,room,roomNum})=>{
+  roomsOccupiedOn(date).forEach(({bk,room,roomNum,dispNum})=>{
     const cells=(bk.msgPlan&&bk.msgPlan[date]&&bk.msgPlan[date][roomNum])||{};
     roomPeople(room,date).forEach(p=>{const t=o[p.cat]; if(!t)return; t.n++; if(cells[p.key]&&cells[p.key].done) t.d++;});
   });
@@ -9055,7 +9058,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.26';
+const APP_VER='10.27';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
