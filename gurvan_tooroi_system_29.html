@@ -1064,6 +1064,8 @@ function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):defaults
     {id:'ms_baria',name:'Бариа',price:0,mins:0,therapist:true,ageBased:true,billable:false},
     {id:'ms_water',name:'Усанд оруулах',price:0,mins:15,therapist:true,billable:false},
     {id:'ms_soup',name:'Шөл',price:0,mins:15,therapist:true,billable:false},
+    {id:'ms_tea',name:'Хар цай (усанд)',price:0,mins:15,therapist:true,billable:false},
+    {id:'ms_herb',name:'Ургамлын ханд (усанд)',price:0,mins:15,therapist:true,billable:false},
     {id:'ms_whey',name:'Шар сүү',price:15000,mins:15,therapist:true,billable:true},
     {id:'ms_bann',name:'Жижиг банн спа',price:0,mins:15,therapist:true,billable:false},
     {id:'ms_hair',name:'Толгойн спа',price:0,mins:20,therapist:true,billable:false},
@@ -3899,14 +3901,16 @@ function easyTap(bkId,rn,key,svc){
 }
 
 /* ============ 🛏 БАРИА: ӨРӨӨНИЙ ХАРАГДАЦ, ЭЭЛЖ, САНУУЛГА ============ */
-const MSG_SHORT={ms_baria:'Бариа',ms_water:'Ус',ms_soup:'Шөл',ms_whey:'Шар сүү',ms_bann:'Банн',ms_hair:'Толгой',ms_durleg:'Дүрлэг',ms_foot:'Хөл',ms_eye:'Нүд',ms_body:'Бүтэн'};
+const MSG_SHORT={ms_baria:'Бариа',ms_water:'Ус',ms_soup:'Шөл',ms_tea:'Хар цай',ms_herb:'Ханд',ms_whey:'Шар сүү',ms_bann:'Банн',ms_hair:'Толгой',ms_durleg:'Дүрлэг',ms_foot:'Хөл',ms_eye:'Нүд',ms_body:'Бүтэн'};
 function svcShort(id){return MSG_SHORT[id]||((svcById(id)||{}).name||id);}
+// Усанд оруулах (0-3 нас): шөл, хар цай, ургамлын ханд, ус — бүгд нэг «Ус» үйлчилгээний төрөл. Аль нь хийгдсэн ч «Ус» тооноос хасагдана.
+function needKey(cat,svc,bar){ return (cat==='water'&&svc&&svc!=='rest'&&svc!==(bar||'ms_baria'))?'ms_water':svc; }
 function personNeed(p,L){
   const need={}; const cfg=msgCfg(p.cat); const bar=cfg.baria||'ms_baria';
   const ko=kidOdd(p.cat,L); const b=ko?Math.ceil(L/2):Math.floor(L/2); if(b) need[bar]=b;
   if(p.cat==='adult'){ if(L%2===1&&L>=3&&cfg.bonus) need[cfg.bonus]=1; }
   else{ const skip=(!ko&&S.msgSkipArrival!==false)?1:0; const rest=Math.max(0,L-b-skip); const rot=cfg.rotate||[];
-    for(let i=0;i<rest&&rot.length;i++){const sv=rot[i%rot.length]; need[sv]=(need[sv]||0)+1;} }
+    for(let i=0;i<rest&&rot.length;i++){const sv=needKey(p.cat,rot[i%rot.length],bar); need[sv]=(need[sv]||0)+1;} }
   return need;
 }
 function roomSummary(bk,room,date){
@@ -3918,7 +3922,7 @@ function roomSummary(bk,room,date){
     Object.keys(nd).forEach(k=>{need[k]=(need[k]||0)+nd[k]; cc.need[k]=(cc.need[k]||0)+nd[k];});
     let dBar=0;
     t.pDays.forEach(d=>{const c=bk.msgPlan[d]&&bk.msgPlan[d][room.num]&&bk.msgPlan[d][room.num][t.p.key];
-      if(c&&c.done&&c.svc!=='rest'){done[c.svc]=(done[c.svc]||0)+1; cc.done[c.svc]=(cc.done[c.svc]||0)+1; if(c.svc===bar)dBar++;}});
+      if(c&&c.done&&c.svc!=='rest'){const nk=needKey(t.p.cat,c.svc,bar); done[nk]=(done[nk]||0)+1; cc.done[nk]=(cc.done[nk]||0)+1; if(c.svc===bar)dBar++;}});
     let i=t.pDays.indexOf(date); if(i<0) i=date>t.pDays[t.pDays.length-1]?t.pDays.length-1:-1;
     if(i>=0){ const exp=Math.min(nd[bar]||0,kidOdd(t.p.cat,L)?Math.ceil((i+1)/2):Math.floor((i+1)/2)); if(exp>dBar){ behind+=exp-dBar; behindBy[t.p.cat]=(behindBy[t.p.cat]||0)+exp-dBar; } }
     remain+=Math.max(0,(nd[bar]||0)-dBar); if((nd[bar]||0)>dBar) remainBy[t.p.cat]=(remainBy[t.p.cat]||0)+(nd[bar]||0)-dBar;
@@ -3946,6 +3950,7 @@ function renderMsgRooms(){
   const al=msgRoomsAlerts(msgDate);
   let h=al.length?`<div style="background:#fdf1dc;border:1px solid #f0d090;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;line-height:1.7"><b>⚠️ Анхаарах</b><br>${al.map(a=>`<span style="color:${a.lvl===2?'#a12b1f':'#8a5a0a'}">№${a.roomNum} — ${a.txt}</span>`).join('<br>')}</div>`:'';
   h+=cardBanner(msgDate);
+  const cardRowsAll=cardRowsFor(msgDate);
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px">';
   rooms.forEach(({bk,room,roomNum})=>{
     ensurePlan(bk);
@@ -3959,6 +3964,10 @@ function renderMsgRooms(){
     h+=`<div class="card" style="padding:9px 10px;cursor:pointer;${sm.behind?'border-color:#d9534f':''}" onclick="openRoomLog('${bk.id}',${roomNum})">
       <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">🛏 №${roomNum}</b>${sm.behind?`<span class="pill" style="background:#fde8ec;color:#a12b1f;font-size:10px">⚠ ${catBarText(sm.behindBy)} дутуу</span>`:''}</div>
       <div style="font-size:12px;color:var(--muted);margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${grEsc(bk.name||bk.phone||'')}</div>
+      ${(()=>{ const rr=cardRowsAll.filter(x=>+x.roomNum===+roomNum&&x.bk.id===bk.id); if(!rr.length) return ''; const ok=rr.filter(x=>x.hasCard).length, all=rr.length;
+        return ok===all?`<div style="display:inline-block;background:#e3f3e8;color:#1f6b46;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-bottom:4px">📝 Карт бөглөсөн ✓</div>`
+          :`<div style="display:inline-block;background:${ok?'#fdf1dc':'#fde8ec'};color:${ok?'#8a5a0a':'#a12b1f'};border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-bottom:4px">📝 Карт ${ok}/${all}${ok?'':' — бөглүүлээгүй'}</div>`; })()}
+      ${(()=>{ const n=roomPeople(room,msgDate).filter(p=>personCardNote(bk,roomNum,p.key)).length; return n?`<div style="display:inline-block;background:#fff3c4;color:#7a5a00;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:700;margin:0 0 4px 4px">📌 онцлох ${n}</div>`:''; })()}
       ${ppl}
       <div style="margin-top:5px;font-size:11px;color:var(--navy);border-top:1px dashed var(--line);padding-top:4px">${prog||'—'}</div>
     </div>`;
@@ -4001,7 +4010,7 @@ function openCardCheck(){
   const q=cardQ.replace(/\D/g,'');
   const match=r=>!q||String(r.bk.phone||'').replace(/\D/g,'').includes(q);
   const line=(r,warn)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0;font-size:13px">
-      <div><b>№${r.roomNum}</b> · ${grEsc(r.p.label)}<div style="font-size:11.5px;color:var(--muted)">${grEsc(r.bk.name||'')} · 📞 ${grEsc(r.bk.phone||'—')}</div></div>
+      <div><b>№${r.roomNum}</b> · ${grEsc(r.p.label)}<div style="font-size:11.5px;color:var(--muted)">${grEsc(r.bk.name||'')} · 📞 ${grEsc(r.bk.phone||'—')}</div>${personCardNote(r.bk,r.roomNum,r.p.key)?`<div style="font-size:12px;color:#7a5a00">📌 ${grEsc(personCardNote(r.bk,r.roomNum,r.p.key))}</div>`:''}</div>
       <div style="text-align:right;font-size:11.5px;color:${warn?'#a12b1f':'var(--muted)'}">${warn?(r.asked?'Үгүй гэсэн':'Асуугаагүй'):thn(r.by)+(r.at?'<br>'+new Date(r.at).toTimeString().slice(0,5):'')}</div></div>`;
   const cnt=(S.cardCounts||{})[date];
   const byTh={}; st.filled.forEach(r=>{const k=thn(r.by); byTh[k]=(byTh[k]||0)+1;});
@@ -4038,7 +4047,7 @@ function openRoomLog(bkId,rn){
     let card=c.card; if(card===undefined){ Object.keys(bk.msgPlan).forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][p.key]; if(x&&x.card===true)card=true;}); }
     const sug=done?c.svc:easySuggest(bk,{num:rn},p,date); const sv=svcById(sug);
     const t=buildTasks(bk).find(x=>+x.r.num===+rn&&x.p.key===p.key); let prog='';
-    if(t){const nd=personNeed(p,t.pDays.length); const dn={}; t.pDays.forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][p.key]; if(x&&x.done&&x.svc!=='rest')dn[x.svc]=(dn[x.svc]||0)+1;});
+    if(t){const nd=personNeed(p,t.pDays.length); const dn={}; t.pDays.forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][p.key]; if(x&&x.done&&x.svc!=='rest'){const nk=needKey(p.cat,x.svc,msgCfg(p.cat).baria); dn[nk]=(dn[nk]||0)+1;}});
       prog=Array.from(new Set(Object.keys(nd).concat(Object.keys(dn)))).map(k=>svcShort(k)+' '+(dn[k]||0)+'/'+Math.max(nd[k]||0,dn[k]||0)).join(' · ');}
     const bB=(v,l)=>`<button class="btn btn-sm" ${done?'disabled':''} style="padding:7px 14px;font-size:13px;${card===v?'background:#1f6b46;color:#fff':'background:#fff;border:1px solid var(--line)'}" onclick="rlCard('${p.key}',${v})">${l}</button>`;
     h+=`<div style="border:1px solid var(--line);border-left:6px solid ${clr};border-radius:12px;padding:9px 10px;margin-bottom:10px">
@@ -4046,6 +4055,7 @@ function openRoomLog(bkId,rn){
       <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">${prog||''}</div>
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><span style="font-size:13px">📝 Асуумж карт бөглөсөн үү?</span>${bB(true,'Тийм')}${bB(false,'Үгүй')}</div>
       ${card!==true?`<div style="background:#fdf1dc;border-radius:8px;padding:5px 9px;margin-bottom:6px;font-size:12.5px;color:#8a5a0a;font-weight:600">⚠ Асуумжаа бөглүүлнэ үү?</div>`:''}
+      <textarea rows="2" style="width:100%;margin-bottom:6px;font-size:13px" placeholder="📌 Картан дээрх онцлох зүйл (харшил, анхаарах зүйл г.м)" onchange="rlNote('${p.key}',this.value)">${grEsc(personCardNote(bk,rn,p.key))}</textarea>
       ${done?'':`<select style="width:100%;margin-bottom:6px" onchange="rlSvc('${p.key}',this.value)">${opts(sug)}</select>`}
       <button class="btn" style="width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:12px;${done?'background:#1f6b46;color:#fff':'background:#fff;color:'+clr+';border:2px solid '+clr}" onclick="rlTap('${p.key}','${sug}')">${done?'✓ '+(sv?sv.name:'')+(c.time?' · '+c.time:'')+' (дарвал буцна)':'✓ '+(sv?sv.name:'')+' хийсэн'}</button>
     </div>`;
@@ -4063,6 +4073,8 @@ function openRoomBuy(bkId,rn){
     renderAddPurchase(); }
 }
 function rlCell(key){const {bkId,rn}=window.__rl; const bk=S.bookings.find(b=>b.id===bkId); ensurePlan(bk); return {bk,rn,c:bk.msgPlan[msgDate||todayStr()][rn][key]};}
+function personCardNote(bk,rn,key){ let note=''; Object.keys(bk.msgPlan||{}).sort().forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][key]; if(x&&x.cardNote)note=x.cardNote;}); return note; }
+function rlNote(key,v){const {bk,rn}=rlCell(key); v=(v||'').trim(); Object.keys(bk.msgPlan).forEach(d=>{const x=bk.msgPlan[d]&&bk.msgPlan[d][rn]&&bk.msgPlan[d][rn][key]; if(x){delete x.cardNote;}}); const c=bk.msgPlan[msgDate||todayStr()][rn][key]; if(v){c.cardNote=v; const me=(typeof meTherapist==='function'&&meTherapist())||null; if(me)c.cardNoteBy=me.id;} save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
 function rlCard(key,v){const {c}=rlCell(key); c.card=v; const me=(typeof meTherapist==='function'&&meTherapist())||null; c.cardBy=me?me.id:(c.cardBy||''); c.cardAt=new Date().toISOString(); save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
 function rlSvc(key,v){const {c}=rlCell(key); c.svc=v; c.manual=true; c.planned=true; save(); openRoomLog(window.__rl.bkId,window.__rl.rn);}
 function rlTap(key,svc){
@@ -9035,7 +9047,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.22';
+const APP_VER='10.24';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
