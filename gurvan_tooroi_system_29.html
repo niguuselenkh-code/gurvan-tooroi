@@ -450,7 +450,9 @@
 .modal-body img,.modal-body table,.modal-body input,.modal-body select,.modal-body textarea{max-width:100%}
 .modal-foot{flex:0 0 auto;position:static!important;padding:7px 10px!important;gap:6px!important}
 .modal-foot:empty{display:none}
-.modal-foot .btn{flex:1 1 auto!important;min-width:0;padding:8px 10px!important;font-size:13px!important;border-radius:10px}
+.modal-foot{max-height:30vh;overflow-y:auto}
+.modal-foot .btn{flex:1 1 30%!important;min-width:0;padding:6px 6px!important;font-size:12px!important;line-height:1.25;border-radius:9px;white-space:normal}
+.modal-foot .btn-icon{flex:0 0 auto;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -2047,12 +2049,12 @@ function openDetail(id){
     <button class="btn btn-ghost btn-sm" onclick="closeModal();editBooking('${id}')">✎ Засах</button>
     <button class="btn btn-ghost btn-sm" onclick="showMessage('${id}')">📤 Мессеж</button>
     ${!canc?`<button class="btn btn-green btn-sm" onclick="openConfirm('${id}')">${conf?'Урьдчилгаа засах':'Баталгаажуулах'}</button>`:''}
-    ${!canc&&conf&&t.stayBalance>0?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="openFinalPay('${id}','stay')">💎 Байрны үлдэгдэл төлөх</button>`:''}
+    ${!canc&&conf&&t.stayBalance>0?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="openFinalPay('${id}','stay')">💎 Үлдэгдэл төлөх</button>`:''}
     ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openMoveRoom('${id}')">🔁 Өрөө шилжих</button>`:''}
-    ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openContinue('${id}')">🔀 Үргэлжлүүлэх / үнэ солих</button>`:''}
+    ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openContinue('${id}')">🔀 Үргэлжлүүлэх</button>`:''}
     ${t.netPaid>0?`<button class="btn btn-ghost btn-sm" onclick="openRefund('${id}')">↩ Буцаалт хийх</button>`:''}
     ${t.balance!==0?`<button class="btn btn-ghost btn-sm" onclick="reconcileBooking('${id}')">⚖️ Тэнцүүлэх</button>`:''}
-    ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openEarlyCheckout('${id}')">🚪 ${bk.earlyCheckout?'Эрт гарсан ('+bk.earlyCheckout.date+' '+bk.earlyCheckout.time+')':'Эрт гарсан гэж тэмдэглэх'}</button>`:''}
+    ${!canc?`<button class="btn btn-ghost btn-sm" onclick="openEarlyCheckout('${id}')">🚪 ${bk.earlyCheckout?'Эрт гарсан ('+bk.earlyCheckout.date+' '+bk.earlyCheckout.time+')':'Эрт гарсан'}</button>`:''}
     ${!canc?`<button class="btn btn-berry btn-sm" onclick="openCancel('${id}')">Цуцлах/хойшлол</button>`:`<button class="btn btn-ghost btn-sm" onclick="uncancel('${id}')">Сэргээх</button>`}
     <button class="btn-icon" onclick="delBooking('${id}')" title="Устгах">🗑</button>`;
   openModal('Захиалгын дэлгэрэнгүй',body,foot);
@@ -9053,7 +9055,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.25';
+const APP_VER='10.26';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
