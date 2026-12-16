@@ -112,9 +112,9 @@
   .occ.pend{background:var(--amber)}
   .occ.full{background:#1c6ea4}
   .occ.spi{background:#7c4dcc}
-  .occ.spa{background:#2b6fd6;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 5px,transparent 5px 10px)}
+  .occ.spa{background:#7c4dcc;background-image:repeating-linear-gradient(135deg,#7c4dcc 0 7px,#2b8fe0 7px 14px);text-shadow:0 1px 2px rgba(0,0,0,.45)}
   .pill.spi{background:#ede4fa;color:#6a3fb5}
-  .pill.spa{background:#dbe8ff;color:#1d4ed8}
+  .pill.spa{background:repeating-linear-gradient(135deg,#e4d8f8 0 6px,#cfe3fb 6px 12px);color:#4a2fa0;font-weight:700}
   .occ.start{border-top-left-radius:5px;border-bottom-left-radius:5px}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px;align-items:center}
   .legend span{display:inline-flex;align-items:center;gap:5px}
@@ -500,6 +500,8 @@
       <span><i class="dot" style="background:var(--green)"></i> Баталгаажсан</span>
       <span><i class="dot" style="background:#1c6ea4"></i> Бүрэн төлсөн</span>
       <span><i class="dot" style="background:var(--amber)"></i> Баталгаажаагүй</span>
+      <span><i class="dot" style="background:#7c4dcc"></i> Storepay нэхэмжилсэн</span>
+      <span><i class="dot" style="background:repeating-linear-gradient(135deg,#7c4dcc 0 3px,#2b8fe0 3px 6px)"></i> Storepay баталгаажсан</span>
       <span><i class="dot" style="background:var(--oo)"></i> 00-той өрөө</span>
       <span><i class="dot" style="background:var(--nooo)"></i> 00-гүй өрөө</span>
     </div>
@@ -9074,7 +9076,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.28';
+const APP_VER='10.29';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
