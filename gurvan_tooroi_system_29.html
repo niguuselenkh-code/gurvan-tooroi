@@ -1932,9 +1932,9 @@ function openDetail(id){
   const facc=accById(bk.finalPay?.accountId);
   const conf=bk.status==='confirmed',canc=bk.status==='cancelled';
   const statusPill = canc?'<span class="pill canc">Цуцлагдсан</span>'
-    : t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>'
     : t.spKind==='app'?'<span class="pill spa">🔷 Storepay баталгаажсан</span>'
     : t.spKind==='inv'?'<span class="pill spi">💜 Storepay нэхэмжилсэн</span>'
+    : t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>'
     : conf?'<span class="pill conf">✓ Баталгаажсан</span>'
     : '<span class="pill pend">⏳ Хүлээгдэж буй</span>';
   const extraSaleProducts=S.products.filter(p=>SALE_GROUPS.includes(p.group||'goods'));
@@ -2045,7 +2045,7 @@ function openDetail(id){
     <div class="hint" style="margin-top:10px">
       ${bk.msgSentAt?'📤 Мессеж явуулсан: '+new Date(bk.msgSentAt).toLocaleString('mn-MN')+(bk.msgChannel?' · '+({messenger:'💬 Мессенжер',phone:'📞 Утас',viber:'📱 Viber',other:'Бусад'}[bk.msgChannel]||''):'')+(bk.msgSentByRole?' · '+(ROLE_LABEL[bk.msgSentByRole]||bk.msgSentByRole):''):'Мессеж хараахан явуулаагүй'}<br>
       ${bk.confirmedAt?'✓ Баталгаажсан: '+new Date(bk.confirmedAt).toLocaleString('mn-MN'):''}
-      ${t.fullyPaid&&(bk.payments||[]).length?'<br>💎 Бүрэн төлсөн: '+new Date(bk.payments[bk.payments.length-1].at||bk.payments[bk.payments.length-1].date).toLocaleString('mn-MN'):''}
+      ${t.fullyPaid&&!t.spKind&&(bk.payments||[]).length?'<br>💎 Бүрэн төлсөн: '+new Date(bk.payments[bk.payments.length-1].at||bk.payments[bk.payments.length-1].date).toLocaleString('mn-MN'):''}
     </div>`;
   const foot=`
     <button class="btn btn-ghost btn-sm" onclick="closeModal();editBooking('${id}')">✎ Засах</button>
@@ -2869,7 +2869,7 @@ function renderCalendar(){
           if(mvm) label='<span class="mvtag" title="№'+mvm.from+' өрөөнөөс шилжсэн">↪№'+mvm.from+'</span>'+label;
         }
         bodyH+=`<td class="cell" data-bk="${bk.id}" title="${bk.phone} · ${bk.nights}хон${bt.overpaid>0?' · ⚠️буцаах '+money(bt.overpaid):''}">
-          <div class="occ ${bt.fullyPaid?'full':bt.spKind?'sp'+bt.spKind.charAt(0)+(bt.spKind==='app'?'':''):bk.status==='confirmed'?'conf':'pend'} ${isSegStart?'start':''}" ${isSegStart?'style="flex-direction:column;white-space:normal;line-height:1.15;overflow:visible"':''}>${isSegStart?refundFlag+(bk.arrived?'<span title="Зочин ирсэн" style="font-size:15px">🧳</span>':''):''}${label}</div></td>`;
+          <div class="occ ${bt.spKind?'sp'+bt.spKind.charAt(0):bt.fullyPaid?'full':bk.status==='confirmed'?'conf':'pend'} ${isSegStart?'start':''}" ${isSegStart?'style="flex-direction:column;white-space:normal;line-height:1.15;overflow:visible"':''}>${isSegStart?refundFlag+(bk.arrived?'<span title="Зочин ирсэн" style="font-size:15px">🧳</span>':''):''}${label}</div></td>`;
       } else {
         bodyH+=`<td class="cell" data-new="${room.num}|${day}"></td>`;
       }
@@ -2917,10 +2917,14 @@ function renderList(){
   renderCashHeldBox();
   const monthAll=listMonthBookings();
   renderListMonthBar(monthAll);renderOverdueBox(monthAll);renderSpBox(monthAll);
-  const filters=[['all','Бүгд'],['pending','Хүлээгдэж буй'],['confirmed','Баталгаажсан'],['unpaid','Урьдчилгаа аваагүй'],['overdue','Гарсан ч төлбөр дутуу'],['full','Бүрэн төлсөн'],['sp','💳 Зээлийн апп'],['cancelled','Цуцлагдсан']];
+  const filters=[['all','Бүгд'],['wait','⏳ Хүлээгдэж буй / урьдчилгаагүй'],['done','✅ Баталгаажсан / бүрэн төлсөн'],['cxlpaid','❌ Урьдчилгаатай цуцалсан'],['overdue','Гарсан ч төлбөр дутуу'],['sp','💳 Зээлийн апп']];
   document.getElementById('listFilt').innerHTML=filters.map(([k,l])=>`<button class="btn ${listFilter===k?'btn-primary':'btn-ghost'} btn-sm" onclick="listFilter='${k}';renderList()">${l}</button>`).join('');
   const qOn=listQ.trim().length>0;
   let list=(qOn?S.bookings.filter(b=>listMatch(b,listQ)):[...monthAll]).sort((a,b)=>a.checkIn.localeCompare(b.checkIn));
+  const hadPrepay=b=>!!((b.prepay&&(b.prepay.received||(b.prepay.method==='storepay'&&b.prepay.sp&&(b.prepay.amount||0)>0)))||(b.payments||[]).some(p=>(+p.amount||0)>0));
+  if(listFilter==='wait')list=list.filter(b=>b.status==='cancelled'?!hadPrepay(b):(b.status==='pending'||!hadPrepay(b)&&!bookingTotals(b).spKind));
+  if(listFilter==='done')list=list.filter(b=>b.status!=='cancelled'&&!(b.status==='pending'||!hadPrepay(b)&&!bookingTotals(b).spKind));
+  if(listFilter==='cxlpaid')list=list.filter(b=>b.status==='cancelled'&&hadPrepay(b));
   if(listFilter==='pending')list=list.filter(b=>b.status==='pending');
   if(listFilter==='confirmed')list=list.filter(b=>b.status==='confirmed');
   if(listFilter==='cancelled')list=list.filter(b=>b.status==='cancelled');
@@ -2946,7 +2950,7 @@ function renderList(){
         ${overdue?'<span class="pill canc">🔴 Хугацаа хэтэрсэн</span>':''}
         ${bk.promo?`<span class="pill spi">🏷 ${grEsc(bk.promo)}</span>`:''}
         ${moveTagText(bk)?`<span class="pill mv" title="Өрөө шилжсэн">🔁 ${moveTagText(bk)}</span>`:''}
-        ${canc?'<span class="pill canc">Цуцлагдсан</span>':t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>':t.spKind==='app'?'<span class="pill spa">🔷 Storepay баталгаажсан</span>':t.spKind==='inv'?'<span class="pill spi">💜 Storepay нэхэмжилсэн</span>':conf?'<span class="pill conf">✓ Баталгаажсан</span>':'<span class="pill pend">⏳ Хүлээгдэж буй</span>'}
+        ${canc?'<span class="pill canc">Цуцлагдсан</span>':t.spKind==='app'?'<span class="pill spa">🔷 Storepay баталгаажсан</span>':t.spKind==='inv'?'<span class="pill spi">💜 Storepay нэхэмжилсэн</span>':t.fullyPaid?'<span class="pill full">💎 Бүрэн төлсөн</span>':conf?'<span class="pill conf">✓ Баталгаажсан</span>':'<span class="pill pend">⏳ Хүлээгдэж буй</span>'}
         <span class="pill ${paid?'paid':'unpaid'}">${paid?'💰 Урьдчилгаа авсан':(bk.prepay&&bk.prepay.method==='storepay'&&bk.prepay.sp&&(bk.prepay.amount||0)>0?'💳 Урьдчилгаа Storepay-ээр':'Урьдчилгаа аваагүй')}</span>
         ${bk.arrived?'<span class="pill ok" style="font-size:14px">🧳 Ирсэн'+(bk.arrived.at?' '+new Date(bk.arrived.at).toLocaleTimeString('mn-MN',{hour:'2-digit',minute:'2-digit'}):'')+'</span>':''}
         ${!canc&&conf&&t.balance>0?`<button class="btn btn-sm" style="background:#1c6ea4;color:#fff" onclick="openFinalPay('${bk.id}')">💎 Үлдэгдэл хаах</button>`:''}
@@ -8570,9 +8574,9 @@ function renderOverdueBox(monthAll){
 }
 function bookingStatusText(b,t){
   if(b.status==='cancelled') return 'Цуцлагдсан';
-  if(t.fullyPaid) return 'Бүрэн төлсөн';
   if(t.spKind==='app') return 'Storepay баталгаажсан';
   if(t.spKind==='inv') return 'Storepay нэхэмжилсэн';
+  if(t.fullyPaid) return 'Бүрэн төлсөн';
   if(addDays(b.checkIn,b.nights)<todayStr()&&t.dueNow>0) return 'Гарсан ч төлбөр дутуу';
   return b.status==='confirmed'?'Баталгаажсан':'Хүлээгдэж буй';
 }
@@ -9076,7 +9080,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.29';
+const APP_VER='10.31';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
