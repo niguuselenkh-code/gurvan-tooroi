@@ -350,7 +350,8 @@
   .ra-tab{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:5px}
   .ra-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
   .ra-tab .ra-cnt{background:var(--berry);color:#fff;font-size:10px;border-radius:8px;padding:0 5px;font-weight:700}
-  .rf-flag{display:inline-block;background:#c0392b;color:#fff;font-size:9px;font-weight:800;border-radius:50%;width:15px;height:15px;line-height:15px;text-align:center;margin-right:3px;flex-shrink:0}
+  .rf-flag{display:inline-block;background:#111;color:#fff;font-size:9px;font-weight:800;border-radius:50%;width:15px;height:15px;line-height:15px;text-align:center;margin-right:3px;flex-shrink:0}
+  .rf-flag.done{background:#f5c518;color:#111}
   .hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px}
   .hub-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;font-family:inherit;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.05)}
   .hub-card .hi{font-size:28px;line-height:1}
@@ -867,9 +868,43 @@ const DEFAULT_HOUSE_RULES=`ӨРӨӨ ХҮЛЭЭН АВАХ ДОТООД ЖУРА�
 2. Өрөөний эд хөрөнгө эвдэрсэн, гэмтсэн, алга болсон тохиолдолд үйлчлүүлэгч тухайн эд хөрөнгийн үнээр нөхөн төлнө.
 3. Өрөөнд тамхи татах, нээлттэй гал түлэх, гал гарах эрсдэлтэй үйлдэл хориглоно.
 4. Бусдын амар тайван байдлыг хүндэтгэж, 22:00 цагаас хойш чимээ шуугианыг багасгана.
-5. Хүүхдийн аюулгүй байдлыг эцэг эх, асран хамгаалагч бүрэн хариуцна.
+ХҮҮХДИЙН АЮУЛГҮЙ БАЙДАЛ, ЭРҮҮЛ МЭНД
+
+5.1. Хүүхдийн аюулгүй байдлыг эцэг эх, асран хамгаалагч Амралтын газрын бүх хэсэгт (өрөө, тоглоомын өрөө, зоогийн газар, гадна талбай, шат, тагт, зам талбай, ойр орчмын байгаль) бүрэн хариуцна.
+5.2. Хүүхдийг ганцаараа орхихгүй. Тоглоомын өрөө, тоглоомын талбай, тоног төхөөрөмжийг хүүхэд эцэг эхийн хараа хяналтан дор ашиглана. Ажилтан зөвлөгөө, тусламж үзүүлэх боловч эцэг эхийн хараа хяналтыг орлохгүй.
+5.3. Хүүхдийн нас, эрүүл мэндийн онцлог, харшил, хоолны хязгаарлалт, ууж буй эмийн талаарх мэдээллийг эцэг эх захиалга болон бариа үйлчилгээний өмнө үнэн зөв мэдэгдэнэ. Асуумжийн хуудсыг үнэн зөв бөглөнө.
+5.4. Эцэг эхийн өөрсдийн авчирсан хоол, ундаа, эм, бүтээгдэхүүнийг хүүхдэд хэрэглүүлэх шийдвэр, түүний үр дагаврыг эцэг эх хариуцна.
+5.5. Хүүхэд өвдсөн, гэмтсэн тохиолдолд ажилтанд даруй мэдэгдэнэ. Амралтын газар анхны тусламж, эмнэлэг рүү холбогдоход боломжийнхоо хэрээр дэмжлэг үзүүлж, үйл явдлыг бичгээр тэмдэглэнэ.
+5.6. Хүүхдийн өвчлөл, гэмтлийн шалтгаан нь Амралтын газрын буруутай үйлдэл, эс үйлдэхүйгээс үүссэн нь эмнэлгийн дүгнэлт болон бусад нотлох баримтаар тогтоогдоогүй бол Амралтын газар хариуцлага хүлээхгүй. Шалтгааныг тодорхойлоход талууд нээлттэй хамтран ажиллана.
+5.7. Бид үйлчлүүлэгчийн санал, гомдлыг нээлттэй хүлээн авч, шударгаар шийдвэрлэхийг эрхэмлэнэ. Харин шалтгаан тогтоогдоогүй, нотлогдоогүй байхад Амралтын газар, ажилтны талаар худал мэдээллийг олон нийтийн сүлжээнд тараасны улмаас нэр хүнд, ажил хэргийн нэр хүндэд хохирол учирвал хууль тогтоомжид заасан хариуцлагыг (мэдээллийг үгүйсгэх, хохирлыг арилгах, шаардлагатай бол эрх бүхий байгууллагад хандах) хэрэгжүүлэх эрхийг Амралтын газар хадгална.
+
 6. Гарахдаа өрөөг хүлээлгэн өгч, ажилтан эд хөрөнгийг шалгана. Дутагдал гарвал үлдэгдэл төлбөр дээр нэмэгдэнэ.
-7. Үнэт эдлэл, мөнгө, бичиг баримтаа өөрөө хариуцна.`;
+7. Үнэт эдлэл, мөнгө, бичиг баримтаа өөрөө хариуцна.
+
+ЭРҮҮЛ ОРЧИН, ТЭЖЭЭВЭР АМЬТАН, БАЙГАЛЬ ОРЧИН, ГАЛЫН АЮУЛГҮЙ БАЙДАЛ
+
+8.1. Амралтын газар нь архи, согтууруулах ундаа, мансууруулах бодисгүй орчин юм. Тэдгээрийг хэрэглэх, өрөө болон нийтийн хэсэгт авчрах, согтуу байдалтай бусдад саад учруулахыг хориглоно. Зөрчсөн тохиолдолд Амралтын газар үйлчилгээг зогсоох эрхтэй.
+8.2. Тэжээвэр амьтан авчрахыг хориглоно. Урьдчилан зөвшөөрсөн амьтныг эзэн нь бүрэн (100 хувь) хариуцна: бусдад аюул, түгшүүр учруулахгүй, хүүхдийн дэргэд хяналтгүй орхихгүй, өрөө болон талбайг бохирдуулахгүй, ялгадсыг тухай бүр цэвэрлэж, битүү уутанд хийгээд зориулалтын хогийн савд хаяна, учруулсан хохирлыг нөхөн төлнө.
+8.3. Бусдыг хүндэтгэж харьцана. Үндэс угсаа, хүйс, нас, шашин шүтлэг, хөгжлийн бэрхшээл, гадаад төрх зэргээр ялгаварлан гадуурхахгүй, ажилтан болон бусад зочныг доромжлохгүй.
+8.4. Байгаль орчин, ус, ойг ариг гамтай хандаж, хог хаягдлыг зориулалтын газарт хаяна. Гол горхи, усан сан, хөрсийг бохирдуулахгүй, усыг хэмнэн хэрэглэнэ, мод, ургамлыг гэмтээхгүй, зэрлэг амьтныг төвөг удахгүй. Байгаль орчныг хамгаалах талаар хуулиар иргэн бүрд ногдуулсан үүргийг биелүүлнэ.
+8.5. Гал түймрээс сэргийлнэ. Гадаа задгай гал түлэхгүй, ялангуяа хуурай, салхитай болон хуурай сэрүүн улиралд тамхины иш, шатаж буй зүйл хаяхгүй. Гал түймэр гарсан, гарах эрсдэлтэй тохиолдолд ажилтанд даруй мэдэгдэж, Онцгой байдлын 105 дугаарт холбогдоно.
+8.6. Энэ журам болон хуулиар иргэн бүрд ногдуулсан үүргийг (гал түймрээс сэргийлэх, байгаль орчныг хамгаалах, нийтийн дэг журам, хүүхдийн хамгаалал) зөрчсөн этгээд хууль тогтоомжид заасан хариуцлагыг хүлээнэ. Шаардлагатай тохиолдолд Амралтын газар эрх бүхий байгууллагад мэдэгдэх эрхтэй.`;
+function migrateHouseRules(){
+  if(S.houseRules&&!S.hrExtra3){
+    const d0=DEFAULT_HOUSE_RULES; const k=d0.indexOf('ЭРҮҮЛ ОРЧИН, ТЭЖЭЭВЭР АМЬТАН'); const blk=k>=0?d0.slice(k).trim():'';
+    if(blk&&S.houseRules.indexOf('8.2.')<0) S.houseRules=S.houseRules.replace(/\s+$/,'')+'\n\n'+blk;
+    S.hrExtra3=true;
+  }
+  if(S.hrChild2||!S.houseRules) return;
+  const d=DEFAULT_HOUSE_RULES; const i=d.indexOf('ХҮҮХДИЙН АЮУЛГҮЙ БАЙДАЛ, ЭРҮҮЛ МЭНД'); const j=d.indexOf('6. Гарахдаа');
+  const block=(i>=0&&j>i)?d.slice(i,j).trim():'';
+  if(block&&S.houseRules.indexOf('5.6.')<0){
+    const oldLine='5. Хүүхдийн аюулгүй байдлыг эцэг эх, асран хамгаалагч бүрэн хариуцна.';
+    if(S.houseRules.indexOf(oldLine)>=0) S.houseRules=S.houseRules.replace(oldLine,block+'\n');
+    else S.houseRules=S.houseRules.replace(/\s+$/,'')+'\n\n'+block;
+  }
+  S.hrChild2=true;
+}
 const DEFAULT_TPL=`Үнийн задаргаа:
 {задаргаа}
 
@@ -1116,6 +1151,7 @@ function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):defaults
   S.staffNorms=S.staffNorms||{};
   S.repairs=S.repairs||[]; S.handovers=S.handovers||[]; S.roomInfo=S.roomInfo||{};
   if(!S.houseRules) S.houseRules=DEFAULT_HOUSE_RULES;
+  migrateHouseRules();
   linkRoomAssets();
   const FOOD_PRODUCTS_SEED_V1=[{"id": "p_food_001", "group": "food", "name": "Шар будаа", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_002", "group": "food", "name": "Сүү", "category": "Сүү, цагаан идээ", "unit": "мл", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_003", "group": "food", "name": "Талх", "category": "Бейкери", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_004", "group": "food", "name": "Цөцгийн тос /Масло/", "category": "Амтлагч, өндөг", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_005", "group": "food", "name": "Зөгийн бал / Үзэм", "category": "Жимс, нарийн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_006", "group": "food", "name": "Үхрийн татсан мах", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_007", "group": "food", "name": "Улаанбуудайн гурил", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_008", "group": "food", "name": "Юуцай / Ногоо", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_009", "group": "food", "name": "Лууван, сонгино", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_010", "group": "food", "name": "Иодгүй давс", "category": "Амтлагч, өндөг", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_011", "group": "food", "name": "Төмс / Цагаан будаа", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_012", "group": "food", "name": "Сүү & Цөцгийн тос пюренд", "category": "Амтлагч, өндөг", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_013", "group": "food", "name": "Салатны ногоо / Шинэ өргөст хэмх / Нийслэл", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_014", "group": "food", "name": "Цөцгий / Сметана 15%", "category": "Амтлагч, өндөг", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_015", "group": "food", "name": "Шинэ алим / Жүрж / Киви / Лийр", "category": "Жимс, нарийн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_016", "group": "food", "name": "Үзэм / Чацаргана / Аньс / Шүүс", "category": "Жимс, нарийн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_017", "group": "food", "name": "Гэртээ барьсан нарийн боов / Пицца / Ваффли", "category": "Бейкери", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_018", "group": "food", "name": "Үхрийн нарийн мах / Татсан мах / Бууз", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_019", "group": "food", "name": "Цагаан будаа / Төмс / Гурил хачирт", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_020", "group": "food", "name": "Байцаа, лууван, сонгино", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_021", "group": "food", "name": "Овъёосны гурил /Геркулес/", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_022", "group": "food", "name": "Боов / Булёочка / Талх", "category": "Бейкери", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_023", "group": "food", "name": "Цөцгийн тос / Жигнэмэг", "category": "Амтлагч, өндөг", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_024", "group": "food", "name": "Тахианы цээж мах", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_025", "group": "food", "name": "Брокколи", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_026", "group": "food", "name": "Лаазалсан эрдэнэ шиш", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_027", "group": "food", "name": "Төмс, лууван, сонгино", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_028", "group": "food", "name": "Лууван, байцаа, ногоо", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_029", "group": "food", "name": "Ургамлын тос", "category": "Бусад хүнс", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_030", "group": "food", "name": "Цагаан будаа / Мини Кембаб орц", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_031", "group": "food", "name": "Шар манжин / Өндөг / Ногоо", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_032", "group": "food", "name": "Солонгос арвайн цай", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_033", "group": "food", "name": "Гурвалжин будаа", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_034", "group": "food", "name": "Юуцай / Ногоон сонгино / Лууван", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_035", "group": "food", "name": "Будаа / Овъёос", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_036", "group": "food", "name": "Талх / Боов", "category": "Бейкери", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_037", "group": "food", "name": "Үхрийн / Тахианы мах", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_038", "group": "food", "name": "Төмс, лууван, ногоо", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_039", "group": "food", "name": "Татсан мах / Нарийн мах", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_040", "group": "food", "name": "Будаа / Гурил / Төмс", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_041", "group": "food", "name": "Салатны ногоо", "category": "Бүдүүн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_042", "group": "food", "name": "Шинэ жимс", "category": "Жимс, нарийн ногоо", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_043", "group": "food", "name": "Жимсний шүүс / Арвайн цай", "category": "Гурил, будаа", "unit": "мл", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_044", "group": "food", "name": "Гэрийн боов / Пицца / Кембаб", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_045", "group": "food", "name": "Үхрийн мах / Татсан мах", "category": "Мах, махан бүтээгдэхүүн", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}, {"id": "p_food_046", "group": "food", "name": "Хачир будаа / Гурил", "category": "Гурил, будаа", "unit": "г", "cost": 0, "price": 0, "stock": 0, "minStock": 0}];
   FOOD_PRODUCTS_SEED_V1.forEach(p=>{ if(!S.products.find(x=>x.name===p.name && x.group===p.group)) S.products.push({...p}); });
@@ -1170,6 +1206,7 @@ const WK=['Ням','Дав','Мяг','Лха','Пүр','Баа','Бям'];
 function fmtD(s){const d=parseD(s);return d.getMonth()+1+'/'+d.getDate()+' ('+WK[d.getDay()]+')';}
 function roomByNum(n){return S.rooms.find(r=>r.num==n);}
 function tierById(id){return S.tiers.find(t=>t.id===id);}
+function isFridgeProd(p){return !!p&&(p.group||'goods')==='goods'&&p.category!==MSG_CAT;} // хөргөгчний бараа (массажны тос ордоггүй — өрөөний төлбөртэй хамт)
 function fridgeAccounts(){return (S.accounts||[]).filter(a=>a.purpose==='fridge');}
 // Хөргөгч/нэмэлтийн дансны орлого (нэмэлт үйлчилгээний төлбөр) ба зарлага (худалдан авалт)
 function fridgeStats(){
@@ -1182,7 +1219,7 @@ function fridgeStats(){
     if(p.method==='cash'||p.method==='cashHeld'||(!p.method&&!p.accountId)||p.heldBy){ rows.push({date:p.date||'',kind:'in',method:'cash',accountId:'',amount:+p.amount,note:(bk.phone||'')+(bk.name?' · '+bk.name:'')}); }
     else if(fa.has(p.accountId)){ rows.push({date:p.date||'',kind:'in',method:'bank',accountId:p.accountId,amount:+p.amount,note:(bk.phone||'')+(bk.name?' · '+bk.name:'')}); }
   }));
-  S.fridgeLedger.forEach(e=>rows.push({date:e.date,kind:'out',method:e.method,accountId:e.accountId||'',amount:+e.amount,note:e.note||'',id:e.id}));
+  S.fridgeLedger.forEach(e=>rows.push({date:e.date,kind:e.kind==='in'?'in':'out',method:e.method,accountId:e.accountId||'',amount:+e.amount,note:(e.who?e.who+' · ':'')+(e.note||''),id:e.id}));
   const bal={cash:0}; fridgeAccounts().forEach(a=>bal[a.id]=0);
   rows.forEach(r=>{const k=r.method==='cash'?'cash':r.accountId; if(!(k in bal))bal[k]=0; bal[k]+=(r.kind==='in'?1:-1)*r.amount;});
   rows.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -1198,10 +1235,11 @@ function renderFridgeAcct(){
       <span style="display:flex;gap:6px"><button class="btn btn-green btn-sm" onclick="openFridgeBuy()">➕ Худалдан авалт</button><button class="btn btn-ghost btn-sm" onclick="fridgeOpen=!fridgeOpen;renderFridgeAcct()">${fridgeOpen?'Хураах':'Хөдөлгөөн'}</button></span></div>
     ${fa.length?'':'<div class="hint" style="margin-top:4px">Тохиргоо → Данс хэсэгт нэг дансыг «🧊 Нэмэлт / хөргөгч» гэж тэмдэглээрэй.</div>'}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${balHtml}</div>
-    ${fridgeOpen?`<div style="max-height:45vh;overflow-y:auto;margin-top:8px"><table class="mini-tbl"><thead><tr><th>Огноо</th><th>Тайлбар</th><th>Хэлбэр</th><th style="text-align:right">Дүн</th><th></th></tr></thead><tbody>${st.rows.map(r=>`<tr><td>${grEsc(String(r.date||'').slice(0,10))}</td><td>${r.kind==='in'?'⬆️ Нэмэлт төлбөр · ':'⬇️ Авалт · '}${grEsc(r.note)}</td><td>${r.method==='cash'?'💵':'🏦 '+grEsc((accById(r.accountId)||{}).name||'')}</td><td style="text-align:right;color:${r.kind==='in'?'var(--green)':'var(--red)'}">${r.kind==='in'?'+':'−'}${money(r.amount)}</td><td>${r.kind==='out'?`<button class="btn-icon" onclick="delFridgeBuy('${r.id}')">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">Хөдөлгөөн алга</td></tr>'}</tbody></table></div>`:''}
+    ${fridgeOpen?`<div style="max-height:45vh;overflow-y:auto;margin-top:8px"><table class="mini-tbl"><thead><tr><th>Огноо</th><th>Тайлбар</th><th>Хэлбэр</th><th style="text-align:right">Дүн</th><th></th></tr></thead><tbody>${st.rows.map(r=>`<tr><td>${grEsc(String(r.date||'').slice(0,10))}</td><td>${r.kind==='in'?(r.id?'⬆️ Ажилтан авсан · ':'⬆️ Нэмэлт төлбөр · '):'⬇️ Худалдан авалт · '}${grEsc(r.note)}</td><td>${r.method==='cash'?'💵':'🏦 '+grEsc((accById(r.accountId)||{}).name||'')}</td><td style="text-align:right;color:${r.kind==='in'?'var(--green)':'var(--red)'}">${r.kind==='in'?'+':'−'}${money(r.amount)}</td><td>${r.id?`<button class="btn-icon" onclick="delFridgeBuy('${r.id}')">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="hint">Хөдөлгөөн алга</td></tr>'}</tbody></table></div>`:''}
   </div>`;
 }
-let fbLines=[];
+let fbLines=[]; let fbWho='';
+function fbSetWho(n){fbWho=n;}
 let rrFrom=null,rrTo=null;
 function openReusableReport(){
   const t=todayStr(); rrFrom=rrFrom||t.slice(0,8)+'01'; rrTo=rrTo||t; rrRender();
@@ -1226,10 +1264,10 @@ function rrRender(){
    `<button class="btn btn-primary" onclick="closeModal()">Хаах</button>`);
 }
 function openFridgeBuy(){
-  fbLines=[{pid:'',qty:1,cost:0}]; fbRender();
+  fbLines=[{pid:'',qty:1,cost:0}]; fbWho=(typeof lastWho==='function'?lastWho():'')||''; fbRender();
 }
 function fbRender(){
-  const fa=fridgeAccounts(); const goods=S.products.filter(p=>(p.group||'goods')==='goods').sort((a,b)=>(a.name||'').localeCompare(b.name||'','mn'));
+  const fa=fridgeAccounts(); const goods=S.products.filter(p=>isFridgeProd(p)).sort((a,b)=>(a.name||'').localeCompare(b.name||'','mn'));
   const keep=id=>{const e=document.getElementById(id); return e?e.value:'';};
   const d=keep('fb_date')||todayStr(), m=keep('fb_method')||'bank', note=keep('fb_note'), acc=keep('fb_acc'), amt=keep('fb_amt');
   const sum=fbLines.reduce((a,l)=>a+(+l.qty||0)*(+l.cost||0),0);
@@ -1242,6 +1280,7 @@ function fbRender(){
     <button class="btn btn-ghost btn-sm" onclick="fbLines.push({pid:'',qty:1,cost:0});fbRender()">+ Бараа нэмэх</button>
     <div class="form-grid" style="margin-top:10px"><div><label class="field">Огноо</label><input id="fb_date" type="date" value="${d}"></div>
     <div><label class="field">Нийт төлсөн дүн (₮)</label><input id="fb_amt" type="number" inputmode="numeric" value="${amt||(sum||'')}"></div>
+    <div style="grid-column:1/-1"><label class="field">Хэн худалдан авсан *</label>${whoField('fb_who',fbWho,'fbSetWho')}</div>
     <div><label class="field">Яаж төлсөн</label><select id="fb_method" onchange="fbRender()"><option value="bank" ${m==='bank'?'selected':''}>🏦 Дансаар</option><option value="cash" ${m==='cash'?'selected':''}>💵 Бэлнээр</option></select></div></div>
     <div id="fb_accbox" style="margin-top:8px;display:${m==='bank'?'block':'none'}"><label class="field">Данс</label><select id="fb_acc">${(fa.length?fa:S.accounts).map(a=>`<option value="${a.id}" ${a.id===acc?'selected':''}>${grEsc(a.name)}</option>`).join('')}</select></div>
     <label class="field" style="margin-top:8px">Тайлбар</label><input id="fb_note" value="${grEsc(note)}" placeholder="ж: Захаас авсан" style="width:100%">`,
@@ -1256,14 +1295,16 @@ function saveFridgeBuy(){
   if(amt<=0){toast('Дүн оруулна уу','err');return;}
   const method=document.getElementById('fb_method').value;
   const date=document.getElementById('fb_date').value||todayStr();
+  const whoEl=document.getElementById('fb_who'); const who=((whoEl&&whoEl.value)||fbWho||'').trim();
+  if(!who){toast('Хэн худалдан авсныг оруулна уу','err');return;}
   const names=[];
   lines.forEach(l=>{const p=S.products.find(x=>x.id===l.pid); if(!p)return; p.stock=(p.stock||0)+l.qty; if(l.cost>0)p.cost=l.cost; logMove(p.id,l.qty,'restock',{date,unitPrice:l.cost||p.cost,note:'Хөргөгчний бараа ирсэн'}); names.push(p.name+' ×'+fmtQ(l.qty));});
   const note=[names.join(', '),(document.getElementById('fb_note').value||'').trim()].filter(Boolean).join(' · ');
   S.fridgeLedger=S.fridgeLedger||[];
-  S.fridgeLedger.push({id:uid('fb'),date,amount:amt,method,accountId:method==='bank'?document.getElementById('fb_acc').value:'',note,by:(typeof roleNow==='function'?roleNow():'')});
+  S.fridgeLedger.push({id:uid('fb'),date,amount:amt,method,accountId:method==='bank'?document.getElementById('fb_acc').value:'',note,who,by:(typeof roleNow==='function'?roleNow():'')});
   save(); closeModal(); fridgeOpen=true; renderAll(); toast('Бүртгэгдлээ ✓ · хөргөгчний үлдэгдэл нэмэгдлээ','ok');
 }
-function delFridgeBuy(id){ if(!confirm('Энэ худалдан авалтыг устгах уу?'))return; S.fridgeLedger=(S.fridgeLedger||[]).filter(e=>e.id!==id); save(); renderFridgeAcct(); }
+function delFridgeBuy(id){ if(!confirm('Энэ бичлэгийг устгах уу?'))return; S.fridgeLedger=(S.fridgeLedger||[]).filter(e=>e.id!==id); save(); renderFridgeAcct(); }
 function accById(id){return S.accounts.find(a=>a.id===id);}
 
 /* ---- toast & modal ---- */
@@ -1481,7 +1522,7 @@ function bookingTotals(bk){
   const payments=bk.payments||[];
   const legacyFinal=(bk.finalPay&&bk.finalPay.received&&!payments.length)?(bk.finalPay.amount||0):0;
   const finalPaid=payments.filter(spCounts).reduce((s,p)=>s+(p.amount||0),0)+legacyFinal;
-  const fridgeExtras=(bk.extras||[]).reduce((s,e)=>{const p=e.productId?S.products.find(x=>x.id===e.productId):null; return s+((p&&(p.group||'goods')==='goods')?(e.price||0)*(e.qty||1):0);},0);
+  const fridgeExtras=(bk.extras||[]).reduce((s,e)=>{const p=e.productId?S.products.find(x=>x.id===e.productId):null; return s+(isFridgeProd(p)?(e.price||0)*(e.qty||1):0);},0);
   const extrasPaid=payments.filter(p=>spCounts(p)&&p.target==='extras').reduce((s,p)=>s+(p.amount||0),0);
   let spInv=0,spApp=0;
   const _sp=(o,amt)=>{ if(o&&o.sp&&o.sp.status==='invoiced') spInv+=amt; else if(o&&o.sp&&o.sp.status==='approved') spApp+=amt; };
@@ -2350,7 +2391,7 @@ function confirmAddPurchase(){
     });
   }
   const bid=purchDraft.bookingId, fr=purchDraft.fromMsg?purchDraft.roomNum:null;
-  const askFridgePay=(purchDraft.kind==='goods')&&(()=>{const pp=S.products.find(x=>x.id===purchDraft.productId);return pp&&(pp.group||'goods')==='goods';})();
+  const askFridgePay=(purchDraft.kind==='goods')&&(()=>{const pp=S.products.find(x=>x.id===purchDraft.productId);return isFridgeProd(pp);})();
   purchDraft=null;
   save();renderAll();
   if(askFridgePay&&!fr){ setTimeout(()=>{ try{ openFinalPay(bid,'extras'); }catch(e){} },50); }
@@ -2960,7 +3001,8 @@ function renderCalendar(){
         const idx=daysBetween(bk.checkIn,day);
         const isSegStart = idx===0 || !effectiveRoomsForDate(bk,addDays(day,-1)).includes(+room.num);
         const bt=bookingTotals(bk);
-        const refundFlag=bt.overpaid>0?'<span class="rf-flag" title="Буцаах төлбөртэй">Б</span>':'';
+        const refundDone=bt.overpaid<=0&&(bk.refunds||[]).some(r=>!r.isAdjustment&&(+r.amount||0)>0);
+        const refundFlag=bt.overpaid>0?'<span class="rf-flag" title="Буцаалт хийх ёстой">Б</span>':(refundDone?'<span class="rf-flag done" title="Буцаалт хийсэн">Б</span>':'');
         let label='';
         if(isSegStart){
           const rr=bk.rooms.find(x=>+x.num===+room.num)||bk.rooms[0];
@@ -4800,11 +4842,12 @@ function renderMsgCommissionBox(){
   if(!S.therapists||!S.therapists.length){box.innerHTML='';return;}
   const pct=S.massageCommissionPercent||0, from=S.msgIncomeFrom||'0000-00-00';
   const byTh={};
-  S.therapists.forEach(t=>byTh[t.id]={name:t.name,revenue:0,cash:0});
+  S.therapists.forEach(t=>byTh[t.id]={name:t.name,revenue:0,cash:0,cnt:0,all:0});
   S.bookings.forEach(bk=>{
     (bk.extras||[]).forEach(e=>{
       if(!e._msgKey||!e.therapistId) return;
       const ed=(e._msgKey.split(':')[2])||''; if(ed<from) return;
+      if(byTh[e.therapistId]){ byTh[e.therapistId].cnt+=(e.qty||1); byTh[e.therapistId].all+=((e.price||0)+(e.therapistCash||0))*(e.qty||1); }
       if(e.therapistCash&&byTh[e.therapistId]) byTh[e.therapistId].cash+=e.therapistCash*(e.qty||1);
       const svc=e.svcId?(S.massageServices||[]).find(s=>s.id===e.svcId):null;
       if(!svc||!svc.commissionable||e.therapistCash) return;
@@ -4823,6 +4866,7 @@ function renderMsgCommissionBox(){
       ${rows.map(r=>`<div class="card">
         <div class="v" style="color:var(--navy);font-size:16px">${money(r.revenue)}</div>
         <div class="l">${r.name} — нийт хийсэн</div>
+        <div style="margin-top:3px;font-size:12px;color:var(--navy)">💆 Нэмэлт бариа: <b>${r.cnt}</b> удаа · бүтэн дүн <b>${money(r.all)}</b></div>
         <div style="margin-top:4px;font-weight:700;color:var(--berry)">${money(Math.round(r.revenue*pct/100))}<span style="font-weight:400;color:var(--muted);font-size:10.5px"> хувь</span></div>
         ${r.cash?`<div style="margin-top:3px;font-size:11.5px;color:#7a3fb0">💆 Бэлнээр авсан: <b>${money(r.cash)}</b> <span style="color:var(--muted)">(тооцоонд ороогүй)</span></div>`:''}
       </div>`).join('')}
@@ -7628,9 +7672,11 @@ function kReview(){
       <button class="btn btn-ghost stp" onclick="kRevAdd('${pid}',-1)">−</button><b style="min-width:42px;text-align:center;font-size:20px">${fmtQ(c[pid])}</b><button class="btn btn-primary stp" onclick="kRevAdd('${pid}',1)">+</button><span style="min-width:28px">${grEsc(p.unit||'')}</span></div>`; }).join('');
   const news=kiosk.mode==='order'?kiosk.news.map((n,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="font-size:30px">🆕</span><div style="flex:1"><b style="font-size:18px">${grEsc(n.name)}</b><div class="hint">шинэ бараа</div></div><b style="font-size:20px">${fmtQ(n.qty)} ${grEsc(n.unit)}</b><button class="btn-icon" onclick="kiosk.news.splice(${i},1);kReview()">✕</button></div>`).join(''):'';
   openModal(kiosk.mode==='order'?'🛒 Захиалгаа шалгах':'📦 Авсан бараагаа шалгах',
-    (rows||news?rows+news:'<div class="hint">Сонгосон бараа алга.</div>')+(kiosk.mode==='order'?'<input id="k_note" placeholder="Тэмдэглэл (заавал биш)" style="width:100%;margin-top:12px">':''),
+    (rows||news?rows+news:'<div class="hint">Сонгосон бараа алга.</div>')+(kiosk.mode==='order'?'<input id="k_note" placeholder="Тэмдэглэл (заавал биш)" style="width:100%;margin-top:12px">':`<label class="field" style="margin-top:12px">Хэн авсан *</label>${whoField('k_who',(roleNow()==='staff'?staffUser:''),'kSetWho')}${payPickHtml('k')}`),
     `<button class="btn btn-ghost big-btn" onclick="closeModal()">← Нэмж сонгох</button><button class="btn btn-green big-btn" onclick="kSubmit()">✅ ${kiosk.mode==='order'?'Илгээх':'Бүртгэх'}</button>`);
 }
+let kWho='';
+function kSetWho(n){kWho=n;}
 function kRevAdd(pid,d){ const c=kCart(); const v=Math.max(0,Math.round(((c[pid]||0)+d)*100)/100); if(v)c[pid]=v; else delete c[pid]; kReview(); renderKioskGrid(); }
 function kNewItem(){
   openModal('🆕 Жагсаалтад байхгүй бараа',
@@ -7648,7 +7694,8 @@ function kNewSave(){
   closeModal(); renderKioskGrid();
 }
 function kSubmit(){
-  const by=(roleNow()==='staff')?(staffUser||''):(ROLE_LABEL[roleNow()]||'');
+  let by=(roleNow()==='staff')?(staffUser||''):(ROLE_LABEL[roleNow()]||'');
+  const kw=document.getElementById('k_who'); if(kiosk.mode!=='order'&&kw&&(kw.value||'').trim()) by=kw.value.trim();
   if(!by){toast('Эхлээд нэрээ сонгоно уу','err');return;}
   const c=kCart(); const date=todayStr();
   if(kiosk.mode==='order'){
@@ -7665,26 +7712,46 @@ function kSubmit(){
     if(!items.length){toast('Бараа сонгоно уу','err');return;}
     const bad=items.find(x=>x.q>(x.p.stock||0)+1e-9);
     if(bad){toast('«'+bad.p.name+'» — үлдэгдэл хүрэлцэхгүй ('+fmtQ(bad.p.stock)+')','err');return;}
-    const fb=staffFridgeBuy(by,items,date);
+    const pv=payPickVal('k');
+    const fb=staffFridgeBuy(by,items,date,pv.pay,pv.accId);
+    if(fb.noStaff){toast('«'+by+'» ажилтны жагсаалтад олдсонгүй — «Хэн авсан» дээр ажилтнаа сонгоно уу, эсвэл бэлнээр/дансаар төл','err');return;}
     items.filter(x=>!fb.handled.includes(x.p.id)).forEach(x=>{ x.p.stock-=x.q; logMove(x.p.id,-x.q,'internal',{date,who:by,note:'Ажилтан авсан',unitPrice:x.p.cost||x.p.price||0}); });
     kiosk.carts.take={};
     save(); closeModal(); staffView='home'; renderAll();
-    if(fb.noStaff) toast('«'+by+'» ажилтны жагсаалтад олдсонгүй — цалингаас суутгахгүй','err');
-    okMsg(fb.handled.length?('Бүртгэгдлээ ✓ · '+money(fb.total)+' цалингаас суутгагдана'):'Бүртгэгдлээ ✓');
+    okMsg(fb.handled.length?('Бүртгэгдлээ ✓ · '+money(fb.total)+({salary:' цалингаас суутгагдана',cash:' бэлнээр',bank:' дансаар'}[fb.pay]||'')):'Бүртгэгдлээ ✓');
   }
 }
 /* Хөргөгчний (зарагдах) бараа авсан ажилтан → «Худалдан авалт» (ажилтан, цалингаас) бичлэг үүсгэнэ → KPI цалинд автоматаар суутгагдана */
-function staffFridgeBuy(who,items,date){
-  const st=(S.staff||[]).find(x=>(x.name||'').trim().toLowerCase()===(who||'').trim().toLowerCase());
-  const goods=items.filter(x=>x.p&&(x.p.group||'goods')==='goods');
+/* Хөргөгчний бараа авсан ажилтны төлбөрийн сонголт: 💼 цалингаас / 💵 бэлнээр / 🏦 дансаар */
+function payPickHtml(pfx){
+  const fa=fridgeAccounts(); const accs=fa.length?fa:(S.accounts||[]);
+  return `<label class="field" style="margin-top:12px">Яаж төлөх вэ</label>
+    <select id="${pfx}_pay" onchange="payPickUI('${pfx}')" style="width:100%"><option value="salary">💼 Цалингаас суутгах</option><option value="cash">💵 Бэлнээр төлсөн</option><option value="bank">🏦 Дансаар төлсөн</option></select>
+    <div id="${pfx}_accbox" style="display:none;margin-top:8px"><label class="field">Данс</label><select id="${pfx}_acc" style="width:100%">${accs.map(a=>`<option value="${a.id}">${grEsc(a.name)}</option>`).join('')}</select></div>`;
+}
+function payPickUI(pfx){ const m=document.getElementById(pfx+'_pay').value; const b=document.getElementById(pfx+'_accbox'); if(b) b.style.display=m==='bank'?'block':'none'; }
+function payPickVal(pfx){ const e=document.getElementById(pfx+'_pay'); const m=e?e.value:'salary'; const a=document.getElementById(pfx+'_acc'); return {pay:m,accId:(m==='bank'&&a)?a.value:''}; }
+/* Хөргөгчний (зарагдах) бараа авсан ажилтан: цалингаас → «Худалдан авалт» (ажилтан) бичлэг → KPI цалинд суутгагдана; бэлнээр/дансаар → хөргөгчний дансны орлого */
+function staffFridgeBuy(who,items,date,pay,accId){
+  pay=pay||'salary';
+  const goods=items.filter(x=>x.p&&isFridgeProd(x.p));
   if(!goods.length) return {handled:[],noStaff:false};
-  if(!st) return {handled:[],noStaff:true};
+  const st=(S.staff||[]).find(x=>(x.name||'').trim().toLowerCase()===(who||'').trim().toLowerCase());
   const lines=goods.map(x=>({kind:'goods',productId:x.p.id,name:x.p.name,qty:x.q,price:x.p.price||0,unit:x.p.unit||''}));
   const total=lines.reduce((a,l)=>a+l.price*l.qty,0);
-  goods.forEach(x=>{ x.p.stock-=x.q; logMove(x.p.id,-x.q,'guest',{date,who:'Ажилтан: '+st.name,note:'Хөргөгчнөөс авсан (цалингаас)',unitPrice:x.p.price||0}); });
+  if(pay==='salary'){
+    if(!st) return {handled:[],noStaff:true};
+    goods.forEach(x=>{ x.p.stock-=x.q; logMove(x.p.id,-x.q,'guest',{date,who:'Ажилтан: '+st.name,note:'Хөргөгчнөөс авсан (цалингаас)',unitPrice:x.p.price||0}); });
+    S.purchases=S.purchases||[];
+    S.purchases.push({id:uid('pur'),date,total,lines,targetType:'staff',staffId:st.id,paid:false,fromKiosk:true});
+    return {handled:goods.map(x=>x.p.id),noStaff:false,total,name:st.name,pay};
+  }
+  goods.forEach(x=>{ x.p.stock-=x.q; logMove(x.p.id,-x.q,'guest',{date,who:'Ажилтан: '+(st?st.name:who),note:'Хөргөгчнөөс авсан ('+(pay==='cash'?'бэлнээр':'дансаар')+')',unitPrice:x.p.price||0}); });
   S.purchases=S.purchases||[];
-  S.purchases.push({id:uid('pur'),date,total,lines,targetType:'staff',staffId:st.id,paid:false,fromKiosk:true});
-  return {handled:goods.map(x=>x.p.id),noStaff:false,total,name:st.name};
+  S.purchases.push({id:uid('pur'),date,total,lines,targetType:'staff',staffId:st?st.id:'',whoName:st?st.name:who,paid:true,payMethod:pay,fromKiosk:true});
+  S.fridgeLedger=S.fridgeLedger||[];
+  S.fridgeLedger.push({id:uid('fb'),kind:'in',date,amount:Math.round(total),method:pay==='cash'?'cash':'bank',accountId:pay==='bank'?accId:'',who:who,note:goods.map(x=>x.p.name+' ×'+fmtQ(x.q)).join(', '),by:(typeof roleNow==='function'?roleNow():'')});
+  return {handled:goods.map(x=>x.p.id),noStaff:false,total,name:(st?st.name:who),pay};
 }
 function renderStaffCatalog(){
   const box=document.getElementById('staffCatalog'); if(!box)return;
@@ -7732,7 +7799,7 @@ function openStaffTake(){
      <label class="field" style="margin-top:8px">Бараа хайх</label>
      <input id="tk_q" placeholder="🔍 нэр бичнэ…" oninput="tkDraft.q=this.value;tkRenderRes()">
      <div class="hint" style="margin:6px 0">Авсан тоог бичнэ. Хоосон = аваагүй. Огноо автоматаар хадгалагдана.</div>
-     <div id="tk_res"></div>`,
+     <div id="tk_res"></div>${payPickHtml('tk')}`,
     `<button class="btn btn-ghost" onclick="closeModal()">Болих</button>
      <button class="btn btn-green" onclick="tkConfirm()">Бүртгэх <span id="tk_cnt"></span></button>`);
   tkRenderRes();
@@ -7773,15 +7840,16 @@ function tkConfirm(){
   if(!items.length){toast('Авсан барааны тоог оруулна уу','err');return;}
   const bad=items.find(x=>x.q>(x.p.stock||0)+1e-9);
   if(bad){toast('«'+bad.p.name+'» — үлдэгдэл хүрэлцэхгүй ('+fmtQ(bad.p.stock)+')','err');return;}
-  const fb=staffFridgeBuy(who,items,date);
+  const pv=payPickVal('tk');
+  const fb=staffFridgeBuy(who,items,date,pv.pay,pv.accId);
+  if(fb.noStaff){toast('«'+who+'» ажилтны жагсаалтад олдсонгүй — нэрээ жагсаалтаас сонгоно уу, эсвэл бэлнээр/дансаар төл','err');return;}
   items.filter(x=>!fb.handled.includes(x.p.id)).forEach(x=>{
     x.p.stock-=x.q;
     logMove(x.p.id,-x.q,'internal',{date,who,note:'Ажилтан авсан',unitPrice:x.p.cost||x.p.price||0});
   });
   setLastWho(who);
   save();closeModal();renderAll();
-  if(fb.noStaff) toast('«'+who+'» ажилтны жагсаалтад олдсонгүй — цалингаас суутгахгүй','err');
-  okMsg(fb.handled.length?('Бүртгэгдлээ ✓ · '+money(fb.total)+' цалингаас суутгагдана'):'Бүртгэгдлээ ✓');
+  okMsg(fb.handled.length?('Бүртгэгдлээ ✓ · '+money(fb.total)+({salary:' цалингаас суутгагдана',cash:' бэлнээр',bank:' дансаар'}[fb.pay]||'')):'Бүртгэгдлээ ✓');
 }
 let iuNormList=[];
 function internalNormHtml(){
@@ -7907,6 +7975,7 @@ function ensureNew(){
   S.foodOrders=S.foodOrders||[]; S.staffNorms=S.staffNorms||{}; S.repairs=S.repairs||[]; S.handovers=S.handovers||[];
   S.roomInfo=S.roomInfo||{}; S.roomAssets=S.roomAssets||{}; S.markets=S.markets||[]; S.marketPrices=S.marketPrices||{};
   if(!S.houseRules) S.houseRules=DEFAULT_HOUSE_RULES;
+  migrateHouseRules();
   S.pins=Object.assign({manager:'',therapist:'',operator:'',cook:'',staff:'',room:''},S.pins||{});
   try{ linkRoomAssets(); }catch(e){}
 }
@@ -8400,7 +8469,8 @@ function buildReport(from,to){
   });
   let feeRev=0;
   cancelled.forEach(b=>{if(b.cancelInfo)feeRev+=b.cancelInfo.fee||0;});
-  return{count:active.length,cancelledCount:cancelled.length,grand,paid,balance,extrasRev,adultRev,childRev,feeRev,refundedTotal,spFee:spFeeTotal(list),roomAgg,tierAgg};
+  let spNet=0,spWait=0; spItems(list).forEach(x=>{ if(x.sp&&x.sp.status==='paid') spNet+=(x.amount||0)-(x.sp.fee||0); else spWait+=(x.amount||0); });
+  return{count:active.length,cancelledCount:cancelled.length,grand,paid,balance,extrasRev,adultRev,childRev,feeRev,refundedTotal,spFee:spFeeTotal(list),spNet,spWait,roomAgg,tierAgg};
 }
 function renderRefundReminder(){
   const box=document.getElementById('rpRefundReminder'); if(!box)return;
@@ -8435,6 +8505,7 @@ function renderReport(){
     <div class="card stat"><div class="label">Нэмэлт үйлчилгээ</div><div class="value">${money(rp.extrasRev)}</div></div>
     <div class="card stat"><div class="label">Цуцлалтын торгууль</div><div class="value blue">${money(rp.feeRev)}</div></div>
     ${rp.spFee?`<div class="card stat"><div class="label">💳 Storepay хураамж</div><div class="value" style="color:#8a5a0a">${money(rp.spFee)}</div></div>`:''}
+    ${rp.spNet||rp.spWait?`<div class="card stat"><div class="label">💳 Storepay: бодит орсон (хураамж хассан)</div><div class="value" style="color:#1f6b46">${money(rp.spNet)}</div>${rp.spWait?`<div class="hint" style="font-size:11px">Хүлээгдэж буй: ${money(rp.spWait)}</div>`:''}</div>`:''}
     ${rp.refundedTotal?`<div class="card stat"><div class="label">↩ Буцаасан төлбөр</div><div class="value" style="color:#c0392b">${money(rp.refundedTotal)}</div></div>`:''}`;
   renderRefundReminder();
   const roomRows=Object.entries(rp.roomAgg).sort((a,b)=>a[0]-b[0]);
@@ -8473,48 +8544,70 @@ function renderMassageCommission(from,to){
   document.getElementById('rpMsgRevenue').textContent=money(revenue);
   document.getElementById('rpMsgCommission').textContent=money(commission);
 }
-function renderSalesReport(from,to){
-  const tbl=document.getElementById('rpSalesTbl'); if(!tbl)return;
-  const sales=(S.purchases||[]).filter(p=>(p.date||'')>=from&&(p.date||'')<=to);
-  // Бараагаар нэгтгэх (ангилалтай нь)
-  const byItem={};
-  let total=0,roomTotal=0,staffTotal=0,unpaid=0,cashTotal=0;
-  sales.forEach(pur=>{
-    total+=pur.total;
-    if(pur.payMethod==='cash') cashTotal+=pur.total;
-    if(pur.targetType==='room')roomTotal+=pur.total;
-    else{ staffTotal+=pur.total; if(!pur.paid)unpaid+=pur.total; }
-    (pur.lines||[]).forEach(l=>{
-      const prod=S.products.find(x=>x.id===l.productId);
-      const grp=l.kind==='meal'?'meal':(l.svcId?'massage':(prod?(prod.group||'goods'):'goods'));
-      const key=l.productId||l.svcId||l.name;
-      if(!byItem[key])byItem[key]={name:l.name,group:grp,qty:0,sum:0};
-      byItem[key].qty+=l.qty;
-      byItem[key].sum+=(l.price||0)*(l.qty||0);
+/* Худалдан авалтын нэгдсэн тайлан: зочид (өрөөнд нэмсэн + худалдан авалт хэсгээс), ажилчид — ангиллаар, ангилал бүр дотор бараа/үйлчилгээний тоо, дүн */
+function salesRows(from,to){
+  const rows=[]; const thName=id=>{const t=(S.therapists||[]).find(x=>x.id===id);return t?t.name:'';};
+  const catOf=(prodId,svcId,kind,name)=>{
+    if(kind==='meal') return 'meal';
+    if(svcId||kind==='massage') return 'massage';
+    const pr=prodId?S.products.find(x=>x.id===prodId):null;
+    if(pr) return isFridgeProd(pr)?'fridge':'other';
+    return 'misc';
+  };
+  const purchIds=new Set();
+  (S.purchases||[]).forEach(pur=>{
+    purchIds.add(pur.id);
+    if((pur.date||'')<from||(pur.date||'')>to) return;
+    const st=(S.staff||[]).find(x=>x.id===pur.staffId);
+    const who=pur.targetType==='room'?'Өрөө '+pur.roomNum:'👷 '+(st?st.name:(pur.whoName||'Ажилтан'));
+    (pur.lines||[]).forEach(l=>rows.push({date:pur.date,cat:catOf(l.productId,l.svcId,l.kind,l.name),key:l.productId||l.svcId||l.name,name:l.name,qty:+l.qty||0,sum:(l.price||0)*(+l.qty||0),staff:pur.targetType!=='room',who,th:l.svcId?l.therapistId||'':'',unpaid:pur.targetType!=='room'&&!pur.paid,cash:pur.payMethod==='cash'}));
+  });
+  S.bookings.forEach(bk=>{
+    if(bk.status==='cancelled') return;
+    (bk.extras||[]).forEach(e=>{
+      if(e.fromPurchase&&purchIds.has(e.fromPurchase)) return;     // худалдан авалтын бичлэг аль хэдийн орсон
+      if(!(e.price>0)) return;
+      const d=e._msgKey?((e._msgKey.split(':')[2])||''):(e.date||bk.checkIn);
+      if(d<from||d>to) return;
+      const q=(e.qty||1); const nm=String(e.name||'').replace(/\s*\(№\d+[^)]*\)/g,'').replace(/\s*×\d+$/,'').trim()||'Нэмэлт';
+      rows.push({date:d,cat:catOf(e.productId,e.svcId,e.kind==='service'&&e.svcId?'massage':e.kind,e.name),key:e.productId||e.svcId||nm,name:nm,qty:q,sum:(e.price||0)*q+((e.therapistCash||0)*q),staff:false,who:'Өрөө '+(e.roomNum||(bk.rooms[0]||{}).num||''),th:e.svcId?e.therapistId||'':'',unpaid:false,cash:false});
     });
   });
-  // Ангиллаар бүлэглэх
-  const GRP_LBL={goods:'🧊 Хөргөгчний бараа',massage:'💆 Бариа, спа үйлчилгээ',service:'🧻 Нэмэлт бусад бараа',meal:'🍽 Нэмэлт хоол'};
-  const grouped={};
-  Object.values(byItem).forEach(it=>{(grouped[it.group]=grouped[it.group]||[]).push(it);});
+  return rows;
+}
+function renderSalesReport(from,to){
+  const tbl=document.getElementById('rpSalesTbl'); if(!tbl)return;
+  const rows=salesRows(from,to);
+  let total=0,roomTotal=0,staffTotal=0,unpaid=0,cashTotal=0;
+  const cats={};
+  const CAT={fridge:'🧊 Хөргөгчний бараа (ундаа, зууш)',other:'🧴 Тос, нэмэлт бараа (өрөөний төлбөртэй)',massage:'💆 Нэмэлт бариа, спа',meal:'🍽 Нэмэлт хоол',misc:'📦 Бусад нэмэлт'};
+  rows.forEach(r=>{
+    total+=r.sum; if(r.staff){staffTotal+=r.sum; if(r.unpaid)unpaid+=r.sum;} else roomTotal+=r.sum; if(r.cash) cashTotal+=r.sum;
+    const c=cats[r.cat]=cats[r.cat]||{qty:0,sum:0,items:{},ths:{},staffSum:0,staffQty:0};
+    c.qty+=r.qty; c.sum+=r.sum; if(r.staff){c.staffSum+=r.sum;c.staffQty+=r.qty;}
+    const it=c.items[r.key]=c.items[r.key]||{name:r.name,qty:0,sum:0}; it.qty+=r.qty; it.sum+=r.sum;
+    if(r.cat==='massage'){ const k=r.th||'—'; const t=c.ths[k]=c.ths[k]||{qty:0,sum:0}; t.qty+=r.qty; t.sum+=r.sum; }
+  });
   document.getElementById('rpSalesSum').textContent=money(total);
   document.getElementById('rpSalesRoom').textContent=money(roomTotal);
   document.getElementById('rpSalesStaff').textContent=money(staffTotal);
   document.getElementById('rpSalesUnpaid').textContent=money(unpaid);
   { const ce=document.getElementById('rpSalesCash'); if(ce) ce.textContent=money(cashTotal); }
-  if(!sales.length){tbl.innerHTML='<tbody><tr><td class="hint" style="padding:10px 0">Энэ хугацаанд борлуулалт алга.</td></tr></tbody>';return;}
-  let html='<thead><tr><th>Бараа / Үйлчилгээ</th><th>Тоо</th><th>Дүн</th></tr></thead><tbody>';
-  ['goods','massage','service','meal'].forEach(g=>{
-    if(!grouped[g])return;
-    const gSum=grouped[g].reduce((s,it)=>s+it.sum,0);
-    const gQty=grouped[g].reduce((s,it)=>s+it.qty,0);
-    html+=`<tr><td colspan="3" style="background:var(--soft);font-weight:700;font-size:11.5px;color:var(--navy);padding:5px 8px">${GRP_LBL[g]||g} <span style="color:var(--muted);font-weight:400">· ${gQty}ш · ${money(gSum)}</span></td></tr>`;
-    grouped[g].sort((a,b)=>b.sum-a.sum).forEach(it=>{
-      html+=`<tr><td>${it.name}</td><td>${it.qty}</td><td><b>${money(it.sum)}</b></td></tr>`;
-    });
+  if(!rows.length){tbl.outerHTML='<table class="mini-tbl" id="rpSalesTbl"><tbody><tr><td class="hint" style="padding:10px 0">Энэ хугацаанд борлуулалт алга.</td></tr></tbody></table>';return;}
+  const thName=id=>{const t=(S.therapists||[]).find(x=>x.id===id);return t?t.name:'Тодорхойгүй';};
+  let h='';
+  ['fridge','other','massage','meal','misc'].forEach(k=>{
+    const c=cats[k]; if(!c) return;
+    const items=Object.values(c.items).sort((a,b)=>b.sum-a.sum);
+    h+=`<details style="border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card)">
+      <summary style="cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;color:var(--navy)"><span>${CAT[k]} <span style="font-weight:400;color:var(--muted);font-size:11.5px">· ${fmtQ(c.qty)}ш</span></span><span style="color:var(--green)">${money(c.sum)}</span></summary>
+      <div style="padding:0 12px 10px">
+        <table class="mini-tbl"><thead><tr><th>Бараа / Үйлчилгээ</th><th>Тоо</th><th>Дүн</th></tr></thead><tbody>${items.map(it=>`<tr><td>${grEsc(it.name)}</td><td>${fmtQ(it.qty)}</td><td><b>${money(it.sum)}</b></td></tr>`).join('')}</tbody></table>
+        ${k==='massage'?`<div style="margin-top:8px;font-weight:700;font-size:12.5px;color:var(--navy)">Бариачаар</div><table class="mini-tbl"><thead><tr><th>Бариач</th><th>Нэмэлт бариа</th><th>Оногдсон дүн</th></tr></thead><tbody>${Object.entries(c.ths).sort((a,b)=>b[1].sum-a[1].sum).map(([id,t])=>`<tr><td>${grEsc(id==='—'?'Тодорхойгүй':thName(id))}</td><td>${fmtQ(t.qty)}</td><td><b>${money(t.sum)}</b></td></tr>`).join('')}</tbody></table>`:''}
+        ${c.staffSum?`<div class="hint" style="margin-top:6px">Үүнээс ажилчдад: ${fmtQ(c.staffQty)}ш · ${money(c.staffSum)}</div>`:''}
+      </div></details>`;
   });
-  html+='</tbody>';
-  tbl.innerHTML=html;
+  tbl.outerHTML=`<div id="rpSalesTbl">${h}</div>`;
 }
 function renderCostReport(from,to){
   const tbl=document.getElementById('rpCostTbl'); if(!tbl)return;
@@ -9270,7 +9363,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.41';
+const APP_VER='10.44';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
