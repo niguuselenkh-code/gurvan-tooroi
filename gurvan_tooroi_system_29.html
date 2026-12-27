@@ -293,17 +293,19 @@
     nav.tabs{
       position:fixed;bottom:0;left:0;right:0;z-index:150;
       background:var(--navy);max-width:none;margin:0;gap:0;
-      overflow-x:visible;justify-content:space-around;
+      overflow-x:auto;overflow-y:hidden;justify-content:flex-start;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;
       box-shadow:0 -2px 12px rgba(0,0,0,.18);
       padding:0 2px;padding-bottom:env(safe-area-inset-bottom,0);
     }
+    nav.tabs::-webkit-scrollbar{display:none}
     nav.tabs button{
-      flex:1;flex-direction:column;align-items:center;gap:1px;
-      padding:7px 2px 6px;border-bottom:none;border-top:3px solid transparent;
-      font-size:9.5px;min-width:0;
+      flex:0 0 66px;width:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      padding:8px 2px 7px;border-bottom:none;border-top:3px solid transparent;
+      font-size:9.5px;min-width:0;min-height:50px;scroll-snap-align:center;overflow:hidden;
     }
     nav.tabs button .ti{margin-right:0;font-size:19px;line-height:1.1}
-    nav.tabs button .tl{font-size:9px;line-height:1.1}
+    nav.tabs button .tl{font-size:10px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     nav.tabs button.active{border-top-color:var(--berry);border-bottom:none}
     main{padding:14px 12px 84px}  /* доод цэсэнд зай */
     /* Гарчиг, товчнууд */
@@ -1322,6 +1324,7 @@ document.querySelectorAll('nav.tabs button').forEach(b=>{b.onclick=()=>{
   document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');
   if(b.dataset.tab==='cal') calScrollPending=true;
+  try{ b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); }catch(e){}
   renderAll();
 };});
 
@@ -1523,6 +1526,7 @@ function bookingTotals(bk){
   const legacyFinal=(bk.finalPay&&bk.finalPay.received&&!payments.length)?(bk.finalPay.amount||0):0;
   const finalPaid=payments.filter(spCounts).reduce((s,p)=>s+(p.amount||0),0)+legacyFinal;
   const fridgeExtras=(bk.extras||[]).reduce((s,e)=>{const p=e.productId?S.products.find(x=>x.id===e.productId):null; return s+(isFridgeProd(p)?(e.price||0)*(e.qty||1):0);},0);
+  const svcExtras=extras-fridgeExtras;
   const extrasPaid=payments.filter(p=>spCounts(p)&&p.target==='extras').reduce((s,p)=>s+(p.amount||0),0);
   let spInv=0,spApp=0;
   const _sp=(o,amt)=>{ if(o&&o.sp&&o.sp.status==='invoiced') spInv+=amt; else if(o&&o.sp&&o.sp.status==='approved') spApp+=amt; };
@@ -1539,7 +1543,7 @@ function bookingTotals(bk){
   const stayBalance=balance-extrasBalance;
   const spKind=spApp>0?'app':(spInv>0?'inv':'');
   const dueNow=Math.max(0,balance-spInv);
-  return{dueNow,fridgeExtras,extrasPaid,extrasBalance,stayBalance,spInv,spApp,spKind,pn,nightly:sb.nightly,breakdown:sb,stayBase,discountPct,discountAmt,stay,extras,fee,preVat,vatEnabled,vatPct,vatAmt,grand,prepaid,finalPaid,refunded,paid,netPaid,balance,overpaid,fullyPaid};
+  return{dueNow,svcExtras,fridgeExtras,extrasPaid,extrasBalance,stayBalance,spInv,spApp,spKind,pn,nightly:sb.nightly,breakdown:sb,stayBase,discountPct,discountAmt,stay,extras,fee,preVat,vatEnabled,vatPct,vatAmt,grand,prepaid,finalPaid,refunded,paid,netPaid,balance,overpaid,fullyPaid};
 }
 // Урьдчилгааны санал: хямдрал/тусгай үнэ хассаны дараах байрны төлбөрөөс (НӨАТ-тай бол түүнийг нэмж)
 function prepaySuggest(bk){const t=bookingTotals(bk);const base=t.stay*(t.vatEnabled?1+t.vatPct/100:1);return Math.round(base*(S.prepay.percent/100));}
@@ -2140,7 +2144,8 @@ function openDetail(id){
           <div class="sumline" style="margin-left:10px"><span style="font-size:12.5px">№${pr.roomNum} · ${fmtD(pr.checkIn)}-с ${pr.nights} хон (${fmtD(pr.checkIn)} → ${fmtD(addDays(pr.checkIn,pr.nights))})</span><span>${money(pr.subtotal)}</span></div>
         `).join('')}
       </div>
-      ${t.extras?`<div class="sumline"><span>Нэмэлт үйлчилгээ</span><span>${money(t.extras)}</span></div>`:''}
+      ${t.svcExtras>0?`<div class="sumline"><span>Нэмэлт үйлчилгээ / бараа (өрөөтэй хамт)</span><span>${money(t.svcExtras)}</span></div>`:''}
+      ${t.fridgeExtras>0?`<div class="sumline"><span>🧊 Хөргөгчний бараа (тусдаа данс)</span><span>${money(t.fridgeExtras)}</span></div>`:''}
       ${t.fee?`<div class="sumline" style="color:var(--red)"><span>Торгууль (${bk.cancelInfo.type==='late'?'хожуу хойшлол':'цуцлалт'})</span><span>${money(t.fee)}</span></div>`:''}
       ${t.vatEnabled?`<div class="sumline" style="color:#1c6ea4"><span>НӨАТ (${t.vatPct}%) <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Унтраах" onclick="toggleVat('${id}')">✕</button></span><span>+${money(t.vatAmt)}</span></div>`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>НӨАТгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="НӨАТ авах" onclick="toggleVat('${id}')">🧾 НӨАТ авах</button></span><span></span></div>`}
       <div class="sumtot"><span>Нийт төлбөр</span><span>${money(t.grand)}</span></div>
@@ -2172,6 +2177,19 @@ function openDetail(id){
       ${noMsgRange(bk)?`<div style="font-size:12px;margin-top:6px;color:#6a3fb5">🏷 Хямдралтай хоног бариагүй: ${fmtD(addDays(bk.checkIn,noMsgRange(bk).from))} → ${fmtD(addDays(bk.checkIn,Math.min(noMsgRange(bk).to,bk.nights-1)))}</div>`:''}
       <div class="hint" style="font-size:10.5px;margin-top:4px">Ногоон = бариатай, саарал = бариагүй. Ангилал бүрийг тусад нь асаана/унтраана.</div>
     </div>
+    ${t.svcExtras>0?(()=>{
+      const rows=(bk.extras||[]).filter(e=>{const p=e.productId?S.products.find(x=>x.id===e.productId):null; return !isFridgeProd(p);});
+      const grp={};
+      rows.forEach(e=>{const kind=e.kind||(e.svcId?'service':'goods'); const p=e.productId?S.products.find(x=>x.id===e.productId):null;
+        const g=kind==='service'?'💆 Бариа / үйлчилгээ':(p&&p.category===MSG_CAT?'🧴 Бариаын тос / бараа':'📦 Бусад бараа, хоол');
+        (grp[g]=grp[g]||[]).push(e);});
+      const line=e=>`<div class="sumline" style="margin-left:8px"><span style="font-size:12.5px">${grEsc(e.name||'—')} · ${money(e.price||0)} × ${e.qty||1}${e.date?' · '+e.date:''}</span><span>${money((e.price||0)*(e.qty||1))}</span></div>`;
+      return `<div class="card" style="padding:10px 12px;margin:10px 0;background:#faf6ff;border:1px solid #e3d6f3">
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px">🧾 Нэмэлт үйлчилгээний задаргаа <span style="font-weight:500;color:var(--muted);font-size:11.5px">(өрөөний төлбөртэй нэг дансанд)</span></div>
+      ${Object.keys(grp).map(g=>{const tot=grp[g].reduce((a,e)=>a+(e.price||0)*(e.qty||1),0);return `<div style="font-weight:700;font-size:12.5px;margin-top:6px"><div class="sumline"><span>${g}</span><span>${money(tot)}</span></div></div>${grp[g].map(line).join('')}`;}).join('')}
+      <div class="sumline" style="font-weight:700;border-top:1px solid #e3d6f3;margin-top:6px;padding-top:5px"><span>Нэмэлт үйлчилгээний нийт</span><span>${money(t.svcExtras)}</span></div>
+      <div class="hint" style="font-size:11px;margin-top:3px">Энэ дүн дээрх «Нийт төлбөр»-д орсон, өрөөний үлдэгдэлтэй хамт төлөгдөнө.</div>
+    </div>`;})():''}
     ${t.fridgeExtras>0?`<div class="card" style="padding:10px 12px;margin:10px 0;background:#f4fbf7;border:1px solid #cfe3d7">
       <div style="font-weight:700;font-size:13px;margin-bottom:6px">🧊 Хөргөгчний барааны төлбөр (тусдаа данс / бэлнээр)</div>
       <div class="sumline"><span>Нийт хөргөгчний бараа</span><span>${money(t.fridgeExtras)}</span></div>
@@ -7960,6 +7978,7 @@ function showPhoto(id){
 function goPanel(id){
   document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===id));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  try{ const ab=document.querySelector('nav.tabs button.active'); if(ab) ab.scrollIntoView({inline:'center',block:'nearest'}); }catch(e){}
   renderAll();
   try{ window.scrollTo(0,0); }catch(e){}
 }
@@ -9363,7 +9382,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.44';
+const APP_VER='10.46';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
