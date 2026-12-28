@@ -2205,7 +2205,7 @@ function openDetail(id){
       ${t.vatEnabled?`<div class="sumline" style="color:#1c6ea4"><span>НӨАТ (${t.vatPct}%) <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Унтраах" onclick="toggleVat('${id}')">✕</button></span><span>+${money(t.vatAmt)}</span></div>`:`<div class="sumline" style="font-size:11.5px;color:var(--muted)"><span>НӨАТгүй <button class="btn-icon" style="padding:0 4px;font-size:11px" title="НӨАТ авах" onclick="toggleVat('${id}')">🧾 НӨАТ авах</button></span><span></span></div>`}
       <div class="sumtot"><span>Нийт төлбөр</span><span>${money(t.grand)}</span></div>
       ${bk.prepay&&bk.prepay.method==='storepay'&&(bk.prepay.amount||0)>0?`<div class="sumline" style="margin-top:6px"><span>Урьдчилгаа · 💳 Storepay ${spPill(bk.prepay.sp)} ${spBtns(id,'pre',bk.prepay.sp)}</span><span>${money(bk.prepay.amount||0)}</span></div>`
-        :t.prepaid?`<div class="sumline" style="margin-top:6px"><span>Урьдчилгаа${bk.prepay&&bk.prepay.method==='prize'?' · 🎁 Азтан / ялагч (бэлгийн эрх)'+(bk.prepay.prizeNote?' · '+grEsc(bk.prepay.prizeNote):'')+' <span class="pill" style="background:#f3e8ff;color:#6a3fb5;font-size:9.5px">мөнгө орээгүй</span>':''}${bk.prepay&&bk.prepay.method==='salary'?' · 💼 цалингаас ('+(((S.staff||[]).find(x=>x.id===bk.prepay.salaryStaffId)||{}).name||'ажилтан')+')':bk.prepay&&bk.prepay.method==='cash'?' (бэлэн)':acc?' ('+acc.name.split(' ')[0]+')':''}</span><span>${money(t.prepaid)}</span></div>`:''}
+        :t.prepaid?`<div class="sumline" style="margin-top:6px"><span>Урьдчилгаа${bk.prepay&&bk.prepay.payer?' · 👤 '+grEsc(bk.prepay.payer):''}${bk.prepay&&bk.prepay.method==='prize'?' · 🎁 Азтан / ялагч (бэлгийн эрх)'+(bk.prepay.prizeNote?' · '+grEsc(bk.prepay.prizeNote):'')+' <span class="pill" style="background:#f3e8ff;color:#6a3fb5;font-size:9.5px">мөнгө орээгүй</span>':''}${bk.prepay&&bk.prepay.method==='salary'?' · 💼 цалингаас ('+(((S.staff||[]).find(x=>x.id===bk.prepay.salaryStaffId)||{}).name||'ажилтан')+')':bk.prepay&&bk.prepay.method==='cash'?' (бэлэн)':acc?' ('+acc.name.split(' ')[0]+')':''}</span><span>${money(t.prepaid)}</span></div>`:''}
       ${(bk.payments||[]).map((p,pi)=>{
         const pa=accById(p.accountId);
         const staffM=p.heldBy?(S.staff||[]).find(s=>s.id===p.heldBy):null;
@@ -2222,6 +2222,7 @@ function openDetail(id){
         else if(p.method==='prize'){ label='🎁 Азтан / ялагч (бэлгийн эрх)'+(p.prizeNote?' · '+grEsc(p.prizeNote):''); extra=' <span class="pill" style="background:#f3e8ff;color:#6a3fb5;font-size:9.5px">мөнгө орээгүй</span>'; }
         else if(p.method==='storepay'){ label='💳 Storepay'; extra=' '+spPill(p.sp)+' '+spBtns(id,pi,p.sp); }
         else { label='Төлбөр '+(pi+1)+(pa?' ('+pa.name.split(' ')[0]+')':''); }
+        if(p.payer) label+=' · 👤 '+grEsc(p.payer);
         if(p.target==='extras') label+=' · 🧾 нэмэлт';
         return `<div class="sumline"><span>${label} · ${p.date||''}${extra} <button class="btn-icon" style="padding:0 4px;font-size:11px" title="Устгах" onclick="delPayment('${id}',${pi})">✕</button></span><span>${money(p.amount||0)}</span></div>`;
       }).join('')}
@@ -2534,7 +2535,7 @@ function openConfirm(id){
     </div>
     <div id="c_prizebox" style="display:none;margin-top:8px"><label class="field">Ямар хонжвор / эрх вэ</label><input id="c_prizenote" placeholder="жиш. 12-р сарын азтан, 500,000₮-ийн амралт" value="${grEsc(prizeNoteOf(pp))}"><div class="hint" id="c_prizehint"></div></div>
     <div id="c_salbox" style="display:none;margin-top:8px">${(S.staff||[]).length?`<label class="field">Аль ажилтны цалингаас суутгах вэ</label><select id="c_salstaff">${S.staff.map(x=>`<option value="${x.id}" ${x.id===pp.salaryStaffId?'selected':''}>${x.name}</option>`).join('')}</select><div class="hint">Ажилтны хамаатан/танил. KPI → Цалин дотор «🛏 Амралт» суутгал болж автоматаар орно.</div>`:'<div class="hint" style="color:var(--red)">Эхлээд Тохиргоонд ажилтан бүртгэнэ үү.</div>'}</div>
-    <div id="c_accbox" style="margin-top:8px"><label class="field">Данс</label><select id="c_acc">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===pp.accountId?'selected':''}>${a.name}</option>`).join('')}</select></div>
+    <div id="c_accbox" style="margin-top:8px"><label class="field">Данс</label><select id="c_acc">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===pp.accountId?'selected':''}>${a.name}</option>`).join('')}</select>${payerInput('c_payer',pp.payer)}</div>
     <div id="c_spbox" style="margin-top:8px"><label class="field">Storepay-ийн төлөв</label><select id="c_spst" ${pp.sp&&pp.sp.status==='paid'?'disabled':''}>
         <option value="invoiced" ${spst==='invoiced'?'selected':''}>💜 Нэхэмжлэл үүсгэсэн</option>
         <option value="approved" ${spst==='approved'?'selected':''}>🔷 Зээл баталгаажсан</option>
@@ -2553,6 +2554,7 @@ function doConfirm(id){
   const amt=parseInt(document.getElementById('c_amt').value)||0;
   const date=document.getElementById('c_date').value;
   let np={amount:amt,accountId:method==='bank'?document.getElementById('c_acc').value:'',date,method,received:false};
+  if(method==='bank'){ const py=(document.getElementById('c_payer')||{}).value; if(py&&py.trim()) np.payer=py.trim(); }
   if(method==='storepay'){
     const was=old.method==='storepay'&&old.sp?old.sp:null;
     if(was&&was.status==='paid'){ np=Object.assign({},old,{amount:amt,date:old.date}); }
@@ -2603,7 +2605,7 @@ function openFinalPay(id,target){
         <option value="bank" selected>🏦 Дансаар</option><option value="cash">💵 Бэлнээр</option><option value="storepay">💳 Storepay (зээлийн апп)</option><option value="salary">💼 Ажилтны цалингаас суутгах</option>${target==='extras'?'':'<option value="prize">🎁 Азтан / ялагч (бэлгийн эрх)</option>'}</select></div>
     </div>
     <div id="f_prizebox" style="display:none;margin-top:8px"><label class="field">Ямар хонжвор / эрх вэ</label><input id="f_prizenote" placeholder="жиш. 12-р сарын азтан"><div class="hint">Мөнгө орж ирээгүй — зөвхөн үлдэгдлээс хасна, орлогод «хүлээн авсан мөнгө» гэж тоологдохгүй.</div></div>
-    <div id="f_accbox" style="margin-top:8px"><label class="field">Данс${target==='extras'&&fridgeAccounts().length?' (нэмэлтийн данс)':''}</label><select id="f_acc">${(target==='extras'&&fridgeAccounts().length?fridgeAccounts():S.accounts).map(a=>`<option value="${a.id}">${a.name}</option>`).join('')}</select></div>
+    <div id="f_accbox" style="margin-top:8px"><label class="field">Данс${target==='extras'&&fridgeAccounts().length?' (нэмэлтийн данс)':''}</label><select id="f_acc">${(target==='extras'&&fridgeAccounts().length?fridgeAccounts():S.accounts).map(a=>`<option value="${a.id}">${a.name}</option>`).join('')}</select>${payerInput('f_payer','')}</div>
     <div id="f_staffbox" style="display:none;margin-top:8px">
       ${staff.length?`<label class="field">Хэн үлдээж авсан</label><select id="f_staff">${staff.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select>`
         :'<div class="hint" style="color:var(--red)">Эхлээд Тохиргоонд ажилтан бүртгэнэ үү.</div>'}
@@ -2645,6 +2647,7 @@ function doFinalPay(id){
     bk.payments.push(Object.assign(base,{method:'storepay',sp:{status:st,pct:S.storepay.pct||0,invoicedAt:now,approvedAt:st==='approved'?now:'',phone:(document.getElementById('f_spph')?document.getElementById('f_spph').value.trim():'')}}));
   } else {
     base.accountId=document.getElementById('f_acc').value;
+    { const py=(document.getElementById('f_payer')||{}).value; if(py&&py.trim()) base.payer=py.trim(); }
     bk.payments.push(base);
   }
   bk.finalPay=null; // хуучин формат цэвэрлэнэ
@@ -9250,12 +9253,15 @@ function renderSpBox(list){
 /* ============================================================ 📅 ЗАХИАЛГА САРААР + EXCEL */
 let listMonth=todayStr().slice(0,7);
 let listQ='';
+function payersOf(b){ return [(b.prepay||{}).payer].concat((b.payments||[]).map(p=>p.payer)).filter(Boolean); }
+function payerInput(id,val){ return `<label class="field" style="margin-top:8px">👤 Хэн шилжүүлсэн бэ? (нэр / утас)</label><input id="${id}" value="${grEsc(val||'')}" placeholder="Захиалгын дугаараас өөр хүн төлсөн бол бичнэ. Жиш. Энэрэл 99564346"><div class="hint">Банкны хуулгатай тулгахад хэрэгтэй. Хайлтаар мөн олдоно.</div>`; }
 function listMatch(b,q){
   q=q.trim().toLowerCase(); if(!q) return true;
   const dq=q.replace(/\D/g,'');
-  const phones=[b.phone].concat(spItems([b]).map(x=>x.sp.phone)).filter(Boolean).map(x=>String(x).replace(/\D/g,''));
+  const payers=payersOf(b);
+  const phones=[b.phone].concat(spItems([b]).map(x=>x.sp.phone)).concat(payers).filter(Boolean).map(x=>String(x).replace(/\D/g,''));
   if(dq&&dq.length>=2&&phones.some(p=>p.includes(dq))) return true;
-  return String(b.name||'').toLowerCase().includes(q)||String(b.phone||'').toLowerCase().includes(q);
+  return String(b.name||'').toLowerCase().includes(q)||String(b.phone||'').toLowerCase().includes(q)||payers.some(p=>String(p).toLowerCase().includes(q));
 }
 function listMonthLabel(m){ return m==='all'?'Бүх сар':m.slice(0,4)+' оны '+(+m.slice(5,7))+'-р сар'; }
 function listMonthBookings(){ return listMonth==='all'?S.bookings.slice():S.bookings.filter(b=>(b.checkIn||'').slice(0,7)===listMonth); }
@@ -9804,7 +9810,7 @@ function setupRoleApp(){
   }catch(e){/* хуучин хөтөч бол static manifest.json хэвээр үлдэнэ */}
 }
 setupRoleApp();
-const APP_VER='10.56';
+const APP_VER='10.57';
 /* ---- 🤫 Нэргүй хамт олны үнэлгээ (?vote) ---- */
 let voteSt={step:'code',rater:null,scores:{},err:''};
 function voteEnsure(){ let el=document.getElementById('votePage'); if(!el){ el=document.createElement('div'); el.id='votePage'; document.body.appendChild(el); } return el; }
