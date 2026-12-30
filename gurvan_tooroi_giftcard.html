@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Гурван Тоорой — Бэлгийн Карт</title>
+<title>Гурван Тоорой — Бэлгийн карт</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <style>
 :root {
   --forest:#1C2B1A; --forest2:#243322; --pine:#3D5C3A; --moss:#5A7A55;
@@ -210,1056 +213,708 @@ tr:hover td{background:rgba(90,122,85,.04);}
   .amt-grid{grid-template-columns:1fr 1fr;}
   .stats-row{grid-template-columns:1fr 1fr;}
 }
+/* ---- нэмэлт загвар ---- */
+.col{max-width:520px;margin:0 auto 16px;padding:0 16px}
+.col.panel{padding:18px;max-width:488px}
+.buy-hero{padding:22px 16px 20px}
+.types{display:flex;gap:8px}
+.ty{flex:1;padding:13px 6px;border:1px solid rgba(143,171,136,.3);border-radius:10px;background:transparent;color:var(--sage);font-family:inherit;font-size:16px;cursor:pointer}
+.ty.on{border-color:var(--gold);background:rgba(200,168,75,.1);color:var(--gold2)}
+.amt-grid.four{grid-template-columns:repeat(4,1fr)}
+.amt-tile{padding:15px 6px}.amt-n{margin:0;font-size:20px}
+label{letter-spacing:.5px;text-transform:none;font-family:inherit;font-size:14px;color:var(--sage)}
+input,select,textarea{font-size:16px}
+.chk{display:flex;align-items:center;gap:10px;margin:0;font-size:16px;color:var(--cream);cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.steprow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:17px;border-bottom:1px solid rgba(143,171,136,.12)}
+.steprow small{color:var(--sage);font-size:13px;margin-left:4px}
+.stp{display:flex;align-items:center;gap:12px}.stp b{min-width:24px;text-align:center;font-size:20px;font-weight:400;color:var(--gold2)}
+.stp button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(143,171,136,.4);background:transparent;color:var(--cream);font-size:22px;cursor:pointer}
+.kids{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.kids:empty{margin:0}
+.sumr{display:flex;justify-content:space-between;gap:12px;font-size:16px;color:var(--sage);padding:3px 0}
+.sumr.t{color:var(--gold2);font-size:21px;border-top:1px solid rgba(143,171,136,.2);margin-top:6px;padding-top:9px}
+.btn-main{font-family:inherit;font-size:17px;letter-spacing:.3px;text-transform:none}
+.btn-main:disabled{opacity:.6}
+.btn-outline,.btn-cancel,.btn-gold,.btn-danger,.btn-approve,.use-btn{font-family:inherit;font-size:15px;letter-spacing:0;text-transform:none}
+.use-btn{font-size:17px}.pin-err{font-family:inherit;font-size:15px;letter-spacing:0}
+.stat-l{font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:var(--sage)}
+.stat-n{font-size:24px}.dtbl{font-size:16px}
+.dtbl td:first-child{font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:var(--sage)}
+.np{font-family:inherit;font-size:15px;letter-spacing:0;text-transform:none;padding:7px 13px}
+.brand-sub{color:var(--sage)}
+.modal{max-height:94vh;overflow:auto}
+.banks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0 8px}
+.banks button{padding:12px 4px;border:0;border-radius:9px;color:#fff;font-family:inherit;font-size:15px;cursor:pointer}
+.bankhint{font-size:14px;color:var(--sage);text-align:center;margin-bottom:14px;line-height:1.4}
+.cprow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(143,171,136,.15)}
+.cprow small{display:block;color:var(--sage);font-size:13px}.cprow b{font-weight:400;font-size:18px;color:var(--gold2);word-break:break-all}
+.cprow button{flex:none;padding:9px 14px}
+.ord{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;margin-bottom:8px;border:1px solid rgba(200,168,75,.4);border-radius:12px;background:rgba(200,168,75,.08);font-size:16px}
+.ord button{flex:none}
+.item{background:rgba(36,51,34,.6);border:1px solid rgba(143,171,136,.18);border-radius:12px;padding:12px 14px;margin-bottom:9px}
+.item.p{border-color:rgba(224,176,64,.55)}
+.item .l1{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:18px;color:var(--gold2)}
+.item .l2{font-size:15px;color:var(--sage);margin-top:3px;line-height:1.45}
+.item .l3{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.item .cd{font-family:'Space Mono',monospace;color:var(--cream);letter-spacing:1px}
+.bdg{font-family:inherit;font-size:13px;letter-spacing:0;text-transform:none;white-space:nowrap}
+.lh{font-size:17px;color:var(--mist);margin:16px 0 8px}
+
+/* ---- карт (--u = нэг нэгж) ---- */
+.gc-wrap,.sc-wrap{padding:0;margin:6px 0 18px;--u:1px}
+.gc{width:calc(440*var(--u));height:calc(292*var(--u));padding:calc(24*var(--u)) calc(26*var(--u));border-radius:calc(18*var(--u));display:block;text-align:left;flex:none}
+.gc:hover{transform:none}
+.gc *{position:absolute}
+.gc .k-name{left:calc(26*var(--u));top:calc(24*var(--u));font-family:'Playfair Display',serif;font-size:calc(19*var(--u));color:var(--cream);white-space:nowrap}
+.gc .k-type{left:calc(26*var(--u));top:calc(49*var(--u));font-size:calc(14*var(--u));color:var(--sage);white-space:nowrap}
+.gc .k-val{left:calc(26*var(--u));top:calc(80*var(--u));font-family:'Playfair Display',serif;font-size:calc(38*var(--u));line-height:1.15;color:var(--gold2);white-space:nowrap}
+.gc .k-mid{left:calc(26*var(--u));top:calc(127*var(--u));width:calc(284*var(--u))}
+.gc .k-sub{position:static;font-size:calc(15*var(--u));line-height:1.28;color:var(--cream)}
+.gc .k-msg{position:static;margin-top:calc(5*var(--u));font-size:calc(14*var(--u));line-height:1.22;font-style:italic;color:var(--mist);overflow-wrap:anywhere}
+.gc .k-code{left:calc(26*var(--u));bottom:calc(40*var(--u));font-family:'Space Mono',monospace;font-size:calc(20*var(--u));line-height:1.2;letter-spacing:calc(2*var(--u));color:var(--cream);white-space:nowrap}
+.gc .k-code.h{color:rgba(196,212,191,.45)}
+.gc .k-from{left:calc(26*var(--u));bottom:calc(18*var(--u));font-size:calc(14*var(--u));line-height:1.2;color:var(--gold2);white-space:nowrap}
+.gc .k-exp{right:calc(26*var(--u));bottom:calc(18*var(--u));font-size:calc(13*var(--u));line-height:1.2;color:var(--sage);white-space:nowrap}
+.gc .k-tree{right:calc(20*var(--u));top:calc(50*var(--u));width:calc(112*var(--u));height:calc(168*var(--u))}
+.gc .k-tree i,.tree i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.tree{position:relative;width:130px;height:195px;margin:0 auto 6px}
+.tree svg{position:absolute;inset:0;width:100%;height:100%}
+.gc .k-tree svg{left:0;top:0;width:100%;height:100%}
+.lt{animation:blink 1.6s ease-in-out infinite}
+.lt.b{animation-delay:.55s}.lt.c{animation-delay:1.1s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.18}}
+.garland{display:none;position:relative;z-index:1;height:24px;overflow:hidden}
+.garland.on{display:block}
+.garland i{position:absolute;width:9px;height:12px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%}
+.still .lt{animation:none;opacity:1}
+@media(prefers-reduced-motion:reduce){.lt,.gc-shimmer{animation:none}}
+@media(max-width:640px){
+  .gc-wrap,.sc-wrap{--u:min(1px,calc((100vw - 48px)/440))}
+  .modal{padding:20px 12px;width:auto;max-width:calc(100vw - 16px);width:calc(100vw - 16px)!important}
+  .modal>.cprow,.modal>.banks{margin-left:6px;margin-right:6px}
+  .hero-t{font-size:30px}
+  .amt-grid{grid-template-columns:repeat(3,1fr);gap:7px}.amt-n{font-size:18px}.amt-tile{padding:14px 2px}
+  .adm .brand-text{display:none}
+  .admin-hdr .btn-outline{padding:10px 12px;white-space:nowrap}
+  nav{padding:0 10px}.brand-text{font-size:15px;letter-spacing:0;white-space:nowrap}.brand-sub{display:none}.brand{gap:7px}
+  .np{padding:7px 9px;font-size:14px;white-space:nowrap}
+  .admin-wrap{padding:20px 12px}
+  .fr{grid-template-columns:1fr 1fr;gap:10px}
+}
+
+.kidhd{font-size:17px;padding:12px 0 8px}.kidhd b{font-weight:400;color:var(--gold2);margin-left:4px}
+.kidrow{display:grid;grid-template-columns:70px 78px 1fr 42px;gap:8px;align-items:center;margin-bottom:8px}
+.kidrow input,.kidrow select{padding:11px 10px}
+.kidrow .kp{font-size:16px;color:var(--gold2);text-align:right}.kidrow .kp.no{color:#E8A020;font-size:14px;line-height:1.15}
+.kidrow button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(143,171,136,.3);background:transparent;color:var(--sage);font-size:16px;cursor:pointer}
+.addkid{width:100%;padding:13px;border:1px dashed rgba(200,168,75,.6);border-radius:10px;background:transparent;color:var(--gold2);font-family:inherit;font-size:17px;cursor:pointer}
+.sumr.n{border-top:1px solid rgba(143,171,136,.2);margin-top:5px;padding-top:7px;color:var(--cream)}
 </style>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyBDXpdc0LD9KlHmwtCe7XR1zqUYK3yt7EE",
-    authDomain: "gurvan-tooroi.firebaseapp.com",
-    databaseURL: "https://gurvan-tooroi-default-rtdb.firebaseio.com",
-    projectId: "gurvan-tooroi",
-    storageBucket: "gurvan-tooroi.firebasestorage.app",
-    messagingSenderId: "619212517350",
-    appId: "1:619212517350:web:d4b5d8d2e1267f037a7027"
-  };
-
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
-
-  window.fbGetCards = async () => {
-    const snap = await db.ref('cards').get();
-    if (!snap.exists()) return [];
-    const data = snap.val();
-    return Object.entries(data).map(([id, card]) => ({...card, _id: id}));
-  };
-
-  window.fbSaveCard = async (card) => {
-    const newRef = db.ref('cards').push();
-    await newRef.set(card);
-    return newRef.key;
-  };
-
-  window.fbUpdateCard = async (id, data) => {
-    await db.ref('cards/' + id).update(data);
-  };
-
-  window.fbDeleteCard = async (id) => {
-    await db.ref('cards/' + id).remove();
-  };
-
-  window.fbGetSettings = async () => {
-    const snap = await db.ref('settings').get();
-    if (!snap.exists()) return {account:'9XXXXXXXX', name:'Гурван Тоорой', pin:'1234'};
-    return snap.val();
-  };
-
-  window.fbSaveSettings = async (s) => {
-    await db.ref('settings').set(s);
-  };
-
-  window.firebaseReady = true;
-</script>
 </head>
 <body>
-
 <nav>
   <div class="brand">
-    <img src="data:image/jpeg;base64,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" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid rgba(200,168,75,.3);">
+    <img alt="" src="data:image/jpeg;base64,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" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid rgba(200,168,75,.3);">
     <div>
       <div class="brand-text">Гурван Тоорой</div>
       <span class="brand-sub">Амралтын Газар</span>
     </div>
   </div>
   <div class="nav-pills">
-    <button class="np active" id="navBuy" onclick="showPage('buy',this)">Бэлэг Карт</button>
-    <button class="np" id="navVerify" onclick="showPage('verify',this)">Шалгах</button>
-    <button class="np" id="adminNavBtn" onclick="showPage('admin',this)" style="display:none">Удирдлага <span class="badge-dot" id="pendingDot"></span></button>
+    <button class="np active" id="navBuy" onclick="showPage('buy')">Бэлгийн карт</button>
+    <button class="np" id="navVerify" onclick="showPage('verify')">Шалгах</button>
+    <button class="np" id="navAdmin" onclick="showPage('admin')" style="display:none">Удирдлага <span class="badge-dot" id="pendingDot"></span></button>
   </div>
 </nav>
+<div class="garland" id="garland"></div>
 
 <!-- ============ BUY ============ -->
 <div id="page-buy" class="page active">
   <div class="buy-hero">
-    <div class="hero-eye">Онцгой Бэлэг</div>
-    <h1 class="hero-t">Найздаа <em>амралт</em> бэлэглээрэй</h1>
+    <div id="heroTree"></div>
+    <h1 class="hero-t">Дотны хүндээ <em>амралт</em> бэлэглээрэй</h1>
     <p class="hero-s">Гурван Тоорой дахь тайван агшинг хайртай хүндээ бэлэглэ</p>
   </div>
+  <div id="myOrders" class="col"></div>
 
-  <!-- TYPE TOGGLE -->
-  <div style="max-width:400px;margin:0 auto 24px;padding:0 40px">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button id="typeGift" onclick="setCardType('gift')" style="padding:12px;border:1px solid var(--gold);border-radius:10px;background:rgba(200,168,75,.1);color:var(--gold);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer">🎁 Бэлгийн карт</button>
-      <button id="typeVoucher" onclick="setCardType('voucher')" style="padding:12px;border:1px solid rgba(90,122,85,.3);border-radius:10px;background:transparent;color:var(--text);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer">🎫 Эрхийн бичиг</button>
-    </div>
+  <div class="col types" id="types">
+    <button class="ty on" data-t="gift" onclick="setType('gift')">🎁 Мөнгөн дүнгээр</button>
+    <button class="ty" data-t="stay" onclick="setType('stay')">🛏 Хоногийн эрх</button>
+    <button class="ty" data-t="voucher" id="tyVoucher" onclick="setType('voucher')" style="display:none">🎫 Хөнгөлөлт %</button>
   </div>
 
-  <!-- GIFT CARD SECTION -->
-  <div id="giftSection">
-  <div class="amounts-wrap">
-    <div class="sec-lbl">Дүн сонгох</div>
+  <div class="col" id="secGift">
     <div class="amt-grid">
-      <div class="amt-tile" onclick="selAmt(200000,this)">
-        <div class="amt-n">200,000₮</div>
-        <div class="amt-note">Хөөрхөн бэлэг</div>
-      </div>
-      <div class="amt-tile sel" onclick="selAmt(400000,this)">
-        <div class="amt-n">400,000₮</div>
-        <div class="amt-note">Янзын бэлэг</div>
-      </div>
-      <div class="amt-tile" onclick="selAmt(600000,this)">
-        <div class="amt-n">600,000₮</div>
-        <div class="amt-note">Жинхэнэ амралт</div>
-      </div>
-      <div class="amt-custom" id="customTile" onclick="selCustom()">
-        <span style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text)">+ Өөр дүн</span>
-        <input type="number" id="customInp" placeholder="Дүн оруулна уу..." onclick="event.stopPropagation()" oninput="customChanged()" style="display:none;margin-top:10px;text-align:center;">
-      </div>
+      <div class="amt-tile" onclick="selAmt(200000,this)"><div class="amt-n">200,000₮</div></div>
+      <div class="amt-tile sel" onclick="selAmt(400000,this)"><div class="amt-n">400,000₮</div></div>
+      <div class="amt-tile" onclick="selAmt(600000,this)"><div class="amt-n">600,000₮</div></div>
     </div>
-  </div>
+    <input type="number" inputmode="numeric" id="customInp" placeholder="Өөр дүн (₮)" oninput="customAmt()" style="text-align:center">
   </div>
 
-  <!-- VOUCHER SECTION -->
-  <div id="voucherSection" style="display:none">
-  <div class="amounts-wrap">
-    <div class="sec-lbl">Хөнгөлөлтийн хувь сонгох</div>
-    <div class="amt-grid">
-      <div class="amt-tile" onclick="selDiscount(5,this)">
-        <div class="amt-n">5%</div>
-        <div class="amt-note">Хөнгөлөлт</div>
-      </div>
-      <div class="amt-tile sel" onclick="selDiscount(10,this)">
-        <div class="amt-n">10%</div>
-        <div class="amt-note">Хөнгөлөлт</div>
-      </div>
-      <div class="amt-tile" onclick="selDiscount(15,this)">
-        <div class="amt-n">15%</div>
-        <div class="amt-note">Хөнгөлөлт</div>
-      </div>
-      <div class="amt-tile" onclick="selDiscount(20,this)">
-        <div class="amt-n">20%</div>
-        <div class="amt-note">Хөнгөлөлт</div>
-      </div>
-    </div>
-  </div>
+  <div class="col panel" id="secStay" style="display:none">
+    <div class="steprow"><span>Хоног</span><div class="stp"><button onclick="step('nights',-1)">−</button><b id="v-nights">2</b><button onclick="step('nights',1)">+</button></div></div>
+    <div class="steprow"><span>Том хүн <small>14+ нас</small></span><div class="stp"><button onclick="step('adults',-1)">−</button><b id="v-adults">2</b><button onclick="step('adults',1)">+</button></div></div>
+    <div class="kidhd">Хүүхэд <b id="v-kids"></b></div>
+    <div id="kidAges"></div>
+    <button class="addkid" id="addKid" onclick="addKid()">+ Хүүхэд нэмэх</button>
+    <div class="fg" style="margin-top:14px"><label>Өрөө</label>
+      <select id="f-room" onchange="stay.room=this.value;refresh()"><option value="oo">00-той өрөө</option><option value="no">00-гүй өрөө</option></select></div>
   </div>
 
-  <!-- CARD PREVIEW -->
-  <div class="gc-wrap">
-    <div class="gc" id="previewCard">
-      <div class="gc-shimmer"></div>
-      <div class="gc-trees"></div>
-      <div class="gc-top">
-        <div>
-          <div class="gc-brand-name">Gurvan Tooroi</div>
-          <div class="gc-brand-mn">Гурван Тоорой</div>
-        </div>
-        <div class="gc-badge" id="prev-badge">Gift Voucher</div>
-      </div>
-      <div class="gc-center">
-        <div class="gc-val-lbl" id="prev-val-lbl">Дүн</div>
-        <div class="gc-val" id="prev-val">400,000₮</div>
-      </div>
-      <div class="gc-bottom">
-        <div>
-          <div class="gc-code-lbl">Нууц код</div>
-          <div class="gc-code-val hidden" id="prev-code">••••-••••</div>
-        </div>
-        <div class="gc-meta">
-          <div id="prev-rec" class="hl"></div>
-          <div id="prev-exp">Хүчинтэй: —</div>
-        </div>
-      </div>
+  <div class="col" id="secVoucher" style="display:none">
+    <div class="amt-grid four">
+      <div class="amt-tile" onclick="selPct(5,this)"><div class="amt-n">5%</div></div>
+      <div class="amt-tile sel" onclick="selPct(10,this)"><div class="amt-n">10%</div></div>
+      <div class="amt-tile" onclick="selPct(15,this)"><div class="amt-n">15%</div></div>
+      <div class="amt-tile" onclick="selPct(20,this)"><div class="amt-n">20%</div></div>
     </div>
   </div>
-  <div id="prev-msg-box" style="display:none;max-width:440px;margin:-10px auto 0;text-align:center;padding:10px 16px;background:rgba(90,122,85,.08);border:1px solid rgba(90,122,85,.2);border-radius:0 0 12px 12px;font-style:italic;font-size:14px;color:var(--sage)"></div>
+
+  <div class="gc-wrap" id="preview"></div>
+
+  <div class="col">
     <div class="panel">
-      <div class="panel-t">🎁 Бэлгийн мэдээлэл</div>
-      <div class="fg">
-        <label>Хүлээн авагч (заавал биш)</label>
-        <input type="text" id="f-rec" placeholder="Жш: Болд & Сарнай гэр бүл" oninput="refreshPreview()">
-      </div>
-      <div class="fg">
-        <label>Мессеж (заавал биш)</label>
-        <textarea id="f-msg" rows="2" placeholder="Жш: Хүүхэдтэй болсонд баяр хүргэе! 🎉"></textarea>
-      </div>
+      <div class="fg"><label>Хэнээс</label><input type="text" id="f-from" maxlength="30" placeholder="Жш: Болд, Сарнайгаас" oninput="refresh()"></div>
+      <div class="fg"><label>Мэндчилгээ (заавал биш)</label><textarea id="f-msg" rows="2" maxlength="80" placeholder="Жш: Шинэ жилийн мэнд хүргэе!" oninput="refresh()"></textarea></div>
+      <div class="fg"><label>Хүчинтэй хугацаа</label>
+        <select id="f-valid" onchange="refresh()"><option value="180">6 сар</option><option value="365">1 жил (+3%)</option><option value="730">2 жил (+5%)</option></select></div>
+      <label class="chk" id="hideRow"><input type="checkbox" id="f-hide" onchange="refresh()"> Үнийн дүнг карт дээр харуулахгүй</label>
     </div>
-    <div class="panel">
-      <div class="panel-t">⚙ Тохиргоо</div>
-      <div class="fr">
-        <div class="fg">
-          <label>Хүчинтэй хугацаа</label>
-          <select id="f-valid" onchange="refreshPreview()">
-            <option value="365" selected>1 жил</option>
-            <option value="730">2 жил</option>
-            <option value="180">6 сар</option>
-          </select>
-        </div>
-        <div class="fg">
-          <label>Хэрэглэх тоо</label>
-          <select id="f-uses">
-            <option value="1" selected>1 удаа</option>
-            <option value="2">2 удаа</option>
-            <option value="3">3 удаа</option>
-            <option value="unlimited">Хязгааргүй</option>
-          </select>
-        </div>
-      </div>
+    <div class="panel" id="adminOpts" style="display:none">
+      <div class="panel-t">🔐 Зөвхөн танд</div>
+      <label class="chk" id="freeRow"><input type="checkbox" id="f-free" onchange="refresh()"> Үнэгүй илгээх</label>
+      <div class="fg" style="margin-top:14px"><label>Хэрэглэх тоо</label>
+        <select id="f-uses"><option value="1">1 удаа</option><option value="2">2 удаа</option><option value="3">3 удаа</option><option value="unlimited">Хязгааргүй</option></select></div>
     </div>
-    <button class="btn-main" onclick="startPayment()">🏦 Банкаар төлж карт авах</button>
+    <div class="panel sum" id="sum"></div>
+    <button class="btn-main" id="payBtn" onclick="submitOrder()">Төлбөр төлөх</button>
   </div>
 </div>
 
 <!-- ============ VERIFY ============ -->
 <div id="page-verify" class="page">
   <div class="v-center">
-    <div class="emblem">🎫</div>
     <h2 class="page-t">Карт шалгах</h2>
-    <p class="page-s">Нууц кодоо оруулж баталгаажуулна уу</p>
+    <p class="page-s">Карт дээрх нууц кодыг оруулна уу</p>
     <div class="panel">
-      <div class="fg">
-        <label>Нууц код</label>
-        <input type="text" id="v-code" class="code-big" placeholder="XXXX-XXXX" oninput="this.value=this.value.toUpperCase()" maxlength="9">
-      </div>
-      <button class="btn-main" onclick="doVerify()" style="margin-top:4px">Шалгах</button>
+      <div class="fg"><input type="text" id="v-code" class="code-big" placeholder="XXXX-XXXX" oninput="this.value=this.value.toUpperCase()" maxlength="9" autocomplete="off"></div>
+      <button class="btn-main" onclick="doVerify()">Шалгах</button>
     </div>
     <div id="verifyRes" class="vr">
       <div class="vr-icon" id="vr-icon"></div>
       <div class="vr-title" id="vr-title"></div>
       <table class="dtbl" id="vr-tbl"></table>
-      <button class="use-btn" id="useBtn" onclick="doMarkUsed()">✓ Ашигласан болгох</button>
+      <button class="use-btn" id="useBtn" onclick="doMarkUsed()"></button>
     </div>
   </div>
 </div>
 
 <!-- ============ ADMIN ============ -->
 <div id="page-admin" class="page">
-  <div id="pinGate" class="pin-gate">
-    <div class="emblem" style="margin:0 auto 20px">🔐</div>
+  <div id="gate" class="pin-gate">
+    <div class="emblem">🔐</div>
     <h2 class="page-t">Удирдлага</h2>
-    <p style="color:var(--sage);font-size:14px;margin-top:6px">PIN код оруулна уу</p>
-    <div class="pin-row">
-      <input type="password" class="pin-box" maxlength="1" oninput="pinNav(this,0)">
-      <input type="password" class="pin-box" maxlength="1" oninput="pinNav(this,1)">
-      <input type="password" class="pin-box" maxlength="1" oninput="pinNav(this,2)">
-      <input type="password" class="pin-box" maxlength="1" oninput="pinNav(this,3)">
-    </div>
-    <div id="pinErr" class="pin-err">Буруу PIN код байна</div>
-    <button class="btn-main" onclick="checkPin()">Нэвтрэх</button>
-    <p style="color:var(--text);font-size:11px;margin-top:14px;font-family:'Space Mono',monospace;letter-spacing:1px">Анхны PIN: 1234</p>
+    <form id="pinForm" onsubmit="event.preventDefault();pinLogin()" style="margin-top:20px">
+      <input type="password" id="pin" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off" class="code-big">
+      <button class="btn-main" style="margin-top:12px">Нэвтрэх</button>
+    </form>
+    <form id="mailForm" onsubmit="event.preventDefault();mailLogin()" style="display:none;margin-top:20px">
+      <input type="email" id="lg-mail" placeholder="Имэйл" autocomplete="username">
+      <input type="password" id="lg-pass" placeholder="Нууц үг" autocomplete="current-password" style="margin-top:10px">
+      <button class="btn-main" style="margin-top:12px">Нэвтрэх</button>
+    </form>
+    <div id="gateErr" class="pin-err"></div>
   </div>
 
   <div id="adminContent" style="display:none">
     <div class="admin-wrap">
       <div class="admin-hdr">
-        <div>
-          <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--moss);margin-bottom:6px">Удирдлага</div>
-          <div style="font-family:'Playfair Display',serif;font-size:30px;font-weight:300;color:var(--cream)">Бэлгийн Карт</div>
-        </div>
+        <div style="font-family:'Playfair Display',serif;font-size:28px;color:var(--cream)">Бэлгийн карт</div>
         <div style="display:flex;gap:8px">
           <button class="btn-outline" onclick="toggleSett()">⚙ Тохиргоо</button>
-          <button class="btn-outline" onclick="lockAdmin()">🔒 Гарах</button>
+          <button class="btn-outline" onclick="logout()">Гарах</button>
         </div>
       </div>
-
-      <!-- STATS -->
-      <div class="stats-row">
-        <div class="stat"><div class="stat-n" id="s-total">0</div><div class="stat-l">Нийт карт</div></div>
-        <div class="stat"><div class="stat-n" id="s-pending">0</div><div class="stat-l">Хүлээгдэж байна</div></div>
-        <div class="stat"><div class="stat-n" id="s-active">0</div><div class="stat-l">Идэвхтэй</div></div>
-        <div class="stat"><div class="stat-n" id="s-revenue">0₮</div><div class="stat-l">Нийт борлуулалт</div></div>
-      </div>
-
-      <!-- ADMIN TABS -->
-      <div class="admin-tabs">
-        <button class="at active" onclick="switchAdminTab('pending',this)">⏳ Хүлээгдэж байгаа <span class="cnt" id="pendingCnt">0</span></button>
-        <button class="at" onclick="switchAdminTab('all',this)">📋 Бүх карт</button>
-        <button class="at" onclick="switchAdminTab('create',this)">+ Гараар үүсгэх</button>
-      </div>
-
-      <div id="adminAlert" class="alert"></div>
-
-      <!-- PENDING TAB -->
-      <div id="tab-pending" class="at-content active">
-        <div class="panel" style="padding:0;overflow:hidden">
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>Захиалсан огноо</th><th>Дүн</th><th>Хүлээн авагч</th><th>Гүйлгээний утга</th><th>Үйлдэл</th></tr></thead>
-              <tbody id="pendingTbody"><tr><td colspan="5"><div class="empty-state">Хүлээгдэж байгаа захиалга байхгүй</div></td></tr></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- ALL CARDS TAB -->
-      <div id="tab-all" class="at-content">
-        <div class="act-row">
-          <button class="btn-gold" style="font-size:9px;padding:9px 18px" onclick="exportCSV()">↓ CSV татах</button>
-          <button class="btn-danger" onclick="clearOld()">Дуусагдсан устгах</button>
-        </div>
-        <div class="panel" style="padding:0;overflow:hidden">
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>Код</th><th>Дүн</th><th>Хүлээн авагч</th><th>Дуусах</th><th>Ашиглалт</th><th>Статус</th><th></th></tr></thead>
-              <tbody id="allTbody"><tr><td colspan="7"><div class="empty-state">Карт байхгүй</div></td></tr></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- CREATE TAB -->
-      <div id="tab-create" class="at-content">
-        <div class="panel" style="max-width:500px">
-          <div class="panel-t">+ Гараар карт үүсгэх</div>
-          <div class="fg"><label>Дүн (₮)</label><input type="number" id="mc-amt" placeholder="400000"></div>
-          <div class="fg"><label>Хүлээн авагч</label><input type="text" id="mc-rec" placeholder="Нэр (заавал биш)"></div>
-          <div class="fr">
-            <div class="fg"><label>Хүчинтэй хоног</label><input type="number" id="mc-days" value="365"></div>
-            <div class="fg"><label>Хэрэглэх тоо</label>
-              <select id="mc-uses">
-                <option value="1">1 удаа</option><option value="2">2 удаа</option>
-                <option value="3">3 удаа</option><option value="unlimited">Хязгааргүй</option>
-              </select>
-            </div>
-          </div>
-          <button class="btn-main" style="margin-top:8px" onclick="doManualCreate()">Үүсгэх</button>
-        </div>
-      </div>
-
-      <!-- SETTINGS -->
-      <div id="settPanel" class="sett-panel">
-        <div class="panel-t" style="border-bottom:1px solid rgba(90,122,85,.15);padding-bottom:12px;margin-bottom:18px">⚙ Тохиргоо</div>
+      <div id="settPanel" class="sett-panel" style="margin:0 0 18px">
         <div class="fr">
-          <div class="fg"><label>Khan Bank данс</label><input type="text" id="s-acc" placeholder="9XXXXXXXX"></div>
-          <div class="fg"><label>Газрын нэр</label><input type="text" id="s-name" placeholder="Гурван Тоорой"></div>
+          <div class="fg"><label>Дансны дугаар</label><input type="text" id="s-acc"></div>
+          <div class="fg"><label>Газрын нэр</label><input type="text" id="s-name"></div>
         </div>
-        <div class="fr">
-          <div class="fg"><label>Шинэ PIN</label><input type="password" id="s-pin" placeholder="4 оронтой тоо" maxlength="4"></div>
-          <div class="fg"><label>PIN баталгаажуулах</label><input type="password" id="s-pin2" placeholder="Давтах" maxlength="4"></div>
+        <div class="panel-t">Хоногийн үнэ (1 хүн, 1 хоног, ₮)</div>
+        <div class="fr" id="rateInputs"></div>
+        <div class="fr" id="pinRow">
+          <div class="fg"><label>Шинэ PIN</label><input type="password" id="s-pin" inputmode="numeric" maxlength="4"></div>
+          <div class="fg"><label>PIN давтах</label><input type="password" id="s-pin2" inputmode="numeric" maxlength="4"></div>
         </div>
         <button class="btn-gold" onclick="saveSett()">Хадгалах</button>
       </div>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-n" id="s-pending">0</div><div class="stat-l">Хүлээгдэж байна</div></div>
+        <div class="stat"><div class="stat-n" id="s-active">0</div><div class="stat-l">Идэвхтэй</div></div>
+        <div class="stat"><div class="stat-n" id="s-revenue">0₮</div><div class="stat-l">Борлуулалт</div></div>
+        <div class="stat"><div class="stat-n" id="s-free">0</div><div class="stat-l">Үнэгүй илгээсэн</div></div>
+      </div>
+      <div id="adminAlert" class="alert"></div>
+      <div class="act-row">
+        <button class="btn-gold" onclick="showPage('buy')">+ Карт үүсгэх / илгээх</button>
+        <button class="btn-outline" onclick="exportCSV()">↓ CSV</button>
+        <button class="btn-danger" onclick="clearOld()">Дууссаныг устгах</button>
+      </div>
+      <div id="cardList"></div>
     </div>
   </div>
 </div>
 
-<!-- ============ PAYMENT MODAL ============ -->
+<!-- ============ PAYMENT ============ -->
 <div class="overlay" id="payModal">
   <div class="modal">
-    <div class="modal-t">🏦 Төлбөр</div>
-    <div class="pay-amt-box">
-      <div class="pay-amt" id="pm-amt"></div>
-      <div class="pay-desc" id="pm-desc"></div>
+    <div class="modal-t">Төлбөр</div>
+    <div class="pay-amt-box"><div class="pay-amt" id="pm-amt"></div><div class="pay-desc" id="pm-desc"></div></div>
+    <div class="cprow"><div><small>Данс</small><b id="pm-acc"></b></div><button class="btn-outline" onclick="copyText('pm-acc',this)">Хуулах</button></div>
+    <div class="cprow"><div><small>Гүйлгээний утга — заавал бичнэ</small><b id="pm-ref"></b></div><button class="btn-outline" onclick="copyText('pm-ref',this)">Хуулах</button></div>
+    <div class="banks">
+      <button onclick="openBank('khanbank')" style="background:#1B3D7B">Хаан</button>
+      <button onclick="openBank('tdb')" style="background:#8B1A1A">ХХБ</button>
+      <button onclick="openBank('golomt')" style="background:#1A5C1A">Голомт</button>
+      <button onclick="openBank('state')" style="background:#4A0080">Төрийн</button>
+      <button onclick="openBank('mbank')" style="background:#B03C00">М банк</button>
+      <button onclick="openBank('xacbank')" style="background:#005580">Хас</button>
     </div>
-    <div class="pay-steps">
-      <div class="pay-step">
-        <div class="step-c">1</div>
-        <div class="step-b"><strong>Khan Bank апп нээнэ үү</strong>Утасны Khan Bank апп дээр нэвтэрнэ</div>
-      </div>
-      <div class="pay-step">
-        <div class="step-c">2</div>
-        <div class="step-b"><strong>Шилжүүлэг хийнэ үү</strong>Данс: <span class="step-hl" id="pm-acc">—</span></div>
-      </div>
-      <div class="pay-step">
-        <div class="step-c">3</div>
-        <div class="step-b"><strong>Гүйлгээний утганд заавал бичнэ үү</strong><span class="step-hl" id="pm-ref">GC-XXXXXXXX</span></div>
-      </div>
-    </div>
-    <button class="btn-khan" onclick="openBank('khanbank')">📱 Khan Bank апп нээх</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">
-      <button class="btn-khan" onclick="openBank('tdb')" style="margin:0;font-size:8px;padding:9px 4px;background:linear-gradient(135deg,#8B0000,#B22222)">TDB</button>
-      <button class="btn-khan" onclick="openBank('golomt')" style="margin:0;font-size:8px;padding:9px 4px;background:linear-gradient(135deg,#1A5C1A,#2E8B2E)">Голомт</button>
-      <button class="btn-khan" onclick="openBank('state')" style="margin:0;font-size:8px;padding:9px 4px;background:linear-gradient(135deg,#4A0080,#6A0DAD)">Төрийн</button>
-      <button class="btn-khan" onclick="openBank('mbank')" style="margin:0;font-size:8px;padding:9px 4px;background:linear-gradient(135deg,#CC4400,#E85D00)">М Банк</button>
-      <button class="btn-khan" onclick="openBank('xacbank')" style="margin:0;font-size:8px;padding:9px 4px;background:linear-gradient(135deg,#005580,#0077AA)">Хас Банк</button>
-      <button class="btn-khan" onclick="openBank('tdb')" style="margin:0;font-size:8px;padding:9px 4px;background:rgba(90,90,90,.5)">Бусад</button>
-    </div>
-    <button class="btn-confirm" onclick="confirmPay()">✓ Төлбөр хийсэн — Дараагийн алхам</button>
-    <button class="btn-cancel" onclick="closeModal('payModal')">Цуцлах</button>
+    <div class="bankhint">Апп нээгдэхгүй бол данс, утгаа хуулаад банкны аппаасаа шилжүүлнэ үү.</div>
+    <button class="btn-main" id="paidBtn" onclick="confirmPay()">✓ Төлбөр хийсэн</button>
+    <button class="btn-cancel" style="margin-top:8px" onclick="closeModal('payModal')">Хаах</button>
   </div>
 </div>
 
-<!-- IN-APP BROWSER WARNING -->
 <div class="overlay" id="inAppModal">
   <div class="modal" style="text-align:center">
-    <div style="font-size:48px;margin-bottom:16px">📱</div>
-    <div class="modal-t" style="color:var(--gold2)">Браузерт нээнэ үү</div>
-    <p style="font-size:14px;color:var(--sage);line-height:1.8;margin-bottom:16px">
-      Банкны аппыг нээхийн тулд энэ хуудсыг <strong style="color:var(--cream)">Safari эсвэл Chrome</strong>-д нээнэ үү.
-    </p>
-    <button class="btn-main" style="margin-bottom:10px" onclick="openInSafari()">🧭 Safari-д нээх</button>
-    <div id="inAppMsg" style="background:rgba(200,168,75,.1);border:1px solid rgba(200,168,75,.25);border-radius:10px;padding:14px;font-size:13px;color:var(--cream);line-height:1.8;margin-bottom:12px"></div>
-    <button class="btn-cancel" onclick="closeModal('inAppModal')">Хаах</button>
+    <div class="modal-t">Браузерт нээнэ үү</div>
+    <p style="font-size:15px;color:var(--sage);line-height:1.7;margin-bottom:16px">Банкны апп нээхийн тулд энэ хуудсыг Safari эсвэл Chrome-д нээнэ үү. <span id="inAppMsg"></span></p>
+    <button class="btn-main" onclick="copyLink(this)">Линк хуулах</button>
+    <button class="btn-cancel" style="margin-top:8px" onclick="closeModal('inAppModal')">Хаах</button>
   </div>
 </div>
-
 
 <div class="overlay" id="pendingModal">
   <div class="modal">
-    <div class="modal-t">⏳ Баталгаажуулалт хүлээгдэж байна</div>
-    <div class="pending-notice">
-      <div class="pn-icon">🔔</div>
-      <div class="pn-text">
-        <strong>Таны захиалга хүлээн авагдлаа!</strong>
-        Менежер гүйлгээг шалгаад баталгаажуулна. Баталгаажсаны дараа нууц код нээгдэж, карт бэлэн болно.
-      </div>
-    </div>
-    <!-- Preview card with hidden code -->
-    <div class="sc-wrap">
-      <div class="gc" id="pendingCardPreview" style="width:360px;height:205px;padding:20px 24px">
-        <div class="gc-shimmer"></div>
-        <div class="gc-trees"></div>
-        <div class="gc-top">
-          <div><div class="gc-brand-name">Gurvan Tooroi</div><div class="gc-brand-mn">Гурван Тоорой</div></div>
-          <div class="gc-badge">Gift Voucher</div>
-        </div>
-        <div class="gc-center">
-          <div class="gc-val-lbl">Дүн</div>
-          <div class="gc-val" id="pcp-val"></div>
-        </div>
-        <div class="gc-bottom">
-          <div><div class="gc-code-lbl">Нууц код</div><div class="gc-code-val hidden" id="pcp-code">••••-••••</div></div>
-          <div class="gc-meta"><div id="pcp-rec" class="hl"></div><div id="pcp-exp"></div></div>
-        </div>
-      </div>
-    </div>
-    <p style="text-align:center;font-size:12px;color:var(--text);font-family:'Space Mono',monospace;letter-spacing:1px;margin-top:8px">Гүйлгээний утга: <span id="pcp-ref" style="color:var(--gold)"></span></p>
-    <button class="btn-cancel" style="margin-top:16px" onclick="closeModal('pendingModal')">Хаах</button>
+    <div class="modal-t">⏳ Захиалга хүлээн авлаа</div>
+    <div class="sc-wrap" id="pendCard"></div>
+    <p style="text-align:center;font-size:15px;color:var(--sage);line-height:1.6">Төлбөрийг шалгасны дараа карт энд нээгдэнэ. Хуудсыг хааж болно, энэ утсаараа буцаж ороход захиалга тань хадгалагдсан байна.</p>
+    <button class="btn-outline" style="width:100%;margin-top:14px" onclick="copyOrderLink(this)">🔗 Захиалгын линк хуулах</button>
+    <button class="btn-cancel" style="margin-top:8px" onclick="closeModal('pendingModal')">Хаах</button>
   </div>
 </div>
 
-<!-- ============ SUCCESS CARD MODAL ============ -->
 <div class="overlay" id="cardModal">
-  <div class="modal" style="max-width:520px">
-    <div class="modal-t">🎉 Карт бэлэн боллоо!</div>
-    <div class="sc-wrap">
-      <div class="gc" id="finalCard" style="width:380px;height:240px;padding:22px 26px">
-        <div class="gc-shimmer"></div>
-        <div class="gc-trees"></div>
-        <div class="gc-top">
-          <div><div class="gc-brand-name">Gurvan Tooroi</div><div class="gc-brand-mn">Гурван Тоорой</div></div>
-          <div class="gc-badge">Gift Voucher</div>
-        </div>
-        <div class="gc-center">
-          <div class="gc-val-lbl">Дүн</div>
-          <div class="gc-val" id="fc-val"></div>
-          <div id="fc-msg-inner" style="display:none;font-style:italic;font-size:12px;color:var(--gold2);margin-top:6px;max-width:300px;margin-left:auto;margin-right:auto;line-height:1.4;"></div>
-        </div>
-        <div class="gc-bottom">
-          <div><div class="gc-code-lbl">Нууц код</div><div class="gc-code-val" id="fc-code"></div></div>
-          <div class="gc-meta"><div id="fc-rec" class="hl"></div><div id="fc-exp"></div></div>
-        </div>
-      </div>
-    </div>
-    <div id="fc-msg" style="display:none;text-align:center;padding:12px;background:rgba(90,122,85,.08);border:1px solid rgba(90,122,85,.2);border-radius:8px;font-style:italic;font-size:14px;color:var(--sage);margin-top:8px"></div>
+  <div class="modal" style="width:520px">
+    <div class="modal-t">🎉 Карт бэлэн боллоо</div>
+    <div class="sc-wrap" id="finalCard"></div>
+    <img id="cardImg" alt="Бэлгийн карт" style="display:none;width:100%;border-radius:14px">
+    <p id="imgHint" style="display:none;text-align:center;color:var(--sage);font-size:15px;margin-top:8px">Зураг дээр удаан дарж хадгална уу</p>
+    <button class="btn-main" id="dlBtn" style="margin-top:12px" onclick="downloadCard()">⬇ Картаа утсандаа татах</button>
     <div class="copy-row">
-      <button class="btn-outline" onclick="copyCode()">📋 Код хуулах</button>
-      <button class="btn-gold" onclick="saveCardImage()">📷 Зураг хадгалах</button>
+      <button class="btn-outline" onclick="copyCode(this)">Код хуулах</button>
+      <button class="btn-outline" onclick="copyOrderLink(this)">🔗 Линк хуулах</button>
     </div>
     <button class="btn-cancel" style="margin-top:10px" onclick="closeModal('cardModal')">Хаах</button>
   </div>
 </div>
 
 <script>
-// Firebase async wrappers
-const getCards = async () => window.fbGetCards ? await window.fbGetCards() : [];
-const setCards = async () => {}; // handled individually
-const getSett = async () => window.fbGetSettings ? await window.fbGetSettings() : {account:'9XXXXXXXX',name:'Гурван Тоорой',pin:'1234'};
-const setSett = async (d) => window.fbSaveSettings ? await window.fbSaveSettings(d) : null;
+/* ================= ӨГӨГДЛИЙН САН ================= */
+firebase.initializeApp({
+  apiKey:"AIzaSyBDXpdc0LD9KlHmwtCe7XR1zqUYK3yt7EE",
+  authDomain:"gurvan-tooroi.firebaseapp.com",
+  databaseURL:"https://gurvan-tooroi-default-rtdb.firebaseio.com",
+  projectId:"gurvan-tooroi",
+  storageBucket:"gurvan-tooroi.firebasestorage.app",
+  messagingSenderId:"619212517350",
+  appId:"1:619212517350:web:d4b5d8d2e1267f037a7027"
+});
+const db=firebase.database(), auth=firebase.auth();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mny=n=>Number(n||0).toLocaleString('en-US')+'₮';
+const dstr=d=>{d=new Date(d);return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0');};
+async function rd(path){const s=await db.ref(path).get();return s.exists()?s.val():null;}
+async function rdSafe(path){try{return await rd(path);}catch(e){return null;}}
+async function getCards(){const v=await rd('cards');return v?Object.entries(v).map(([id,c])=>({...c,_id:id})):[];}
 
-let cardType='gift'; // 'gift' or 'voucher'
-let selDiscount_=10;
+/* ================= ҮНЭ ================= */
+// Анхны утга нь ERP-ийн стандарт үнэ. Удирдлага → Тохиргоо дотроос өөрчилнө.
+const RATE_DEF={oo:165000,no:125000,single:20000,inf:25000,bor:40000,norm:50000,k48:60000,k913:80000};
+const RATE_LBL={oo:'Том хүн, 00-той',no:'Том хүн, 00-гүй',single:'Ганц хүний нэмэгдэл',inf:'0–6 сар',bor:'6 сар – 1 нас',norm:'1–3 нас',k48:'4–8 нас',k913:'9–13 нас'};
+const SUR={180:0,365:3,730:5}; // хугацааны нэмэгдэл, %
+let rates={...RATE_DEF};
+// Хүүхдийн нас: 'm3' = 3 сар, 'y5' = 5 нас, '' = хараахан бичээгүй
+const ageN=a=>+a.slice(1);
+const ageLbl=a=>a?ageN(a)+(a[0]==='m'?' сар':' нас'):'';
+const isAdultAge=a=>a[0]==='y'&&ageN(a)>=14; // ERP: 14-өөс дээш бол том хүний үнэ
+function kidTier(a){const n=ageN(a);if(a[0]==='m'&&n<12)return n<6?'inf':'bor';const y=a[0]==='m'?Math.floor(n/12):n;return y<=3?'norm':y<=8?'k48':'k913';}
+function stayCalc(s){
+  const ks=s.kids.filter(Boolean), big=ks.filter(isAdultAge).length, ad=s.adults+big, p=rates[s.room];
+  const each=ad===1?p+rates.single:p; // ERP-тэй ижил: 1 том хүн бол ганц хүний нэмэгдэлтэй
+  const lines=[{t:`${ad} том хүн`+(ad===1&&rates.single?` (ганц хүний +${mny(rates.single)})`:ad>1?` × ${mny(each)}`:''),v:each*ad}];
+  ks.filter(a=>!isAdultAge(a)).forEach(a=>lines.push({t:'Хүүхэд, '+ageLbl(a),v:rates[kidTier(a)]}));
+  const night=lines.reduce((t,l)=>t+l.v,0);
+  return {lines,night,total:night*s.nights};
+}
+const stayPrice=s=>stayCalc(s).total;
 
-function setCardType(type){
-  cardType=type;
-  const giftBtn=document.getElementById('typeGift');
-  const voucherBtn=document.getElementById('typeVoucher');
-  const giftSec=document.getElementById('giftSection');
-  const voucherSec=document.getElementById('voucherSection');
-  if(type==='gift'){
-    giftBtn.style.borderColor='var(--gold)';
-    giftBtn.style.background='rgba(200,168,75,.1)';
-    giftBtn.style.color='var(--gold)';
-    voucherBtn.style.borderColor='rgba(90,122,85,.3)';
-    voucherBtn.style.background='transparent';
-    voucherBtn.style.color='var(--text)';
-    giftSec.style.display='block';
-    voucherSec.style.display='none';
-    document.getElementById('prev-badge').textContent='Gift Voucher';
-    document.getElementById('prev-val-lbl').textContent='Дүн';
-    document.getElementById('prev-val').textContent=selAmt_?selAmt_.toLocaleString()+'₮':'—';
-  } else {
-    voucherBtn.style.borderColor='var(--gold)';
-    voucherBtn.style.background='rgba(200,168,75,.1)';
-    voucherBtn.style.color='var(--gold)';
-    giftBtn.style.borderColor='rgba(90,122,85,.3)';
-    giftBtn.style.background='transparent';
-    giftBtn.style.color='var(--text)';
-    giftSec.style.display='none';
-    voucherSec.style.display='block';
-    document.getElementById('prev-badge').textContent='Discount Voucher';
-    document.getElementById('prev-val-lbl').textContent='Хөнгөлөлт';
-    document.getElementById('prev-val').textContent=selDiscount_+'%';
+/* ================= КАРТЫН ЗУРАГ ================= */
+const HOL=(()=>{const m=new Date().getMonth();return m===11||m===0;})(); // 12, 1-р сард баярын чимэглэл
+const LC=['#ff5a4d','#ffd34d','#5ec8ff','#ff9be0','#8dff8a'];
+const LP=[[50,27],[39,37],[60,40],[47,47],[31,53],[66,55],[52,60],[38,66],[24,72],[74,71],[60,73],[45,79],[84,85],[70,84],[30,85],[17,87],[56,87]];
+function treeHTML(size){
+  const dots=LP.map((p,i)=>`<i class="lt ${['a','b','c'][i%3]}" style="left:${p[0]}%;top:${p[1]}%;width:${size};height:${size};background:${LC[i%5]};box-shadow:0 0 calc(${size}*1.4) ${LC[i%5]}"></i>`).join('');
+  return `<svg viewBox="0 0 112 168" width="112" height="168" xmlns="http://www.w3.org/2000/svg"><rect x="50" y="146" width="12" height="18" fill="#6b4a2b"/><path d="M56 88 L104 148 L8 148 Z" fill="#2f6b3a"/><path d="M56 56 L95 112 L17 112 Z" fill="#37793f"/><path d="M56 24 L85 76 L27 76 Z" fill="#418a49"/><path d="M56 6 L60 17 L72 17 L62 24 L66 36 L56 29 L46 36 L50 24 L40 17 L52 17 Z" fill="#ffd34d"/></svg>${dots}`;
+}
+function kidsTxt(k){ // «3 сар, 5, 11 нас»
+  const n=t=>k.filter(a=>a&&a[0]===t).map(ageN).sort((x,y)=>x-y), m=n('m'), y=n('y');
+  return [m.length?m.join(', ')+' сар':'',y.length?y.join(', ')+' нас':''].filter(Boolean).join(', ');
+}
+function stayTxt(s){return `${s.adults} том хүн`+(s.kids.length?`, ${s.kids.length} хүүхэд${kidsTxt(s.kids)?` (${kidsTxt(s.kids)})`:''}`:'')+` · ${s.room==='oo'?'00-той':'00-гүй'} өрөө`;}
+function mainVal(c){return c.type==='voucher'?c.discount+'%':c.type==='stay'?c.stay.nights+' хоног':mny(c.amount);}
+function cardHTML(c){
+  const stay=c.type==='stay', v=c.type==='voucher';
+  const val=(c.type==='gift'||!c.type)&&c.hideAmount?'Амралтын бэлэг':mainVal(c);
+  const sub=[]; if(stay){sub.push(stayTxt(c.stay)); if(!c.hideAmount)sub.push(mny(c.amount));}
+  const from=c.from?'Хэнээс: '+c.from:(c.recipient?'Хэнд: '+c.recipient:'');
+  return `<div class="gc"><div class="gc-shimmer"></div>${HOL?`<div class="k-tree">${treeHTML('calc(6*var(--u))')}</div>`:'<div class="gc-trees"></div>'}
+  <div class="k-name">Гурван Тоорой</div><div class="k-type">${stay?'Амралтын эрхийн бичиг':v?'Хөнгөлөлтийн эрх':'Бэлгийн карт'}</div>
+  <div class="k-val">${esc(val)}</div><div class="k-mid">${sub.length?`<div class="k-sub">${esc(sub.join(' · '))}</div>`:''}${c.message?`<div class="k-msg">“${esc(c.message)}”</div>`:''}</div>
+  <div class="k-code ${c.code?'':'h'}">${c.code?esc(c.code):'••••-••••'}</div>
+  <div class="k-from">${esc(from)}</div><div class="k-exp">Хүчинтэй: ${dstr(c.expiryDate)}</div></div>`;
+}
+
+/* ================= ЗАХИАЛГЫН МАЯГТ ================= */
+let type='gift', amt=400000, pct=10, stay={nights:2,adults:2,kids:[],room:'oo'};
+let admin=false, locked=false, cur=null, order=null, orderId=null, toVerify=false;
+function setType(t){
+  type=t;
+  document.querySelectorAll('.ty').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('secGift').style.display=t==='gift'?'block':'none';
+  $('secStay').style.display=t==='stay'?'block':'none';
+  $('secVoucher').style.display=t==='voucher'?'block':'none';
+  $('hideRow').style.display=t==='voucher'?'none':'flex';
+  $('freeRow').style.display=t==='voucher'?'none':'flex';
+  refresh();
+}
+function mark(sec,el){document.querySelectorAll('#'+sec+' .amt-tile').forEach(t=>t.classList.toggle('sel',t===el));}
+function selAmt(a,el){amt=a;$('customInp').value='';mark('secGift',el);refresh();}
+function customAmt(){amt=parseInt($('customInp').value)||0;mark('secGift',null);refresh();}
+function selPct(p,el){pct=p;mark('secVoucher',el);refresh();}
+function step(k,d){
+  stay[k]=Math.min(k==='nights'?14:10,Math.max(1,stay[k]+d));
+  refresh();
+}
+const MAXKID=12;
+function addKid(){if(stay.kids.length>=MAXKID)return;stay.kids.push('');drawKids();refresh();const i=$('kn'+(stay.kids.length-1));if(i)i.focus();}
+function delKid(i){stay.kids.splice(i,1);drawKids();refresh();}
+function drawKids(){
+  $('kidAges').innerHTML=stay.kids.map((a,i)=>`<div class="kidrow"><input type="number" inputmode="numeric" min="0" max="17" id="kn${i}" aria-label="${i+1}-р хүүхдийн нас" placeholder="Нас" value="${a?ageN(a):''}" oninput="kidSet(${i})">
+    <select id="ku${i}" aria-label="Нас эсвэл сар" onchange="kidSet(${i})"><option value="y">нас</option><option value="m" ${a[0]==='m'?'selected':''}>сар</option></select>
+    <span class="kp" id="kp${i}"></span><button onclick="delKid(${i})" aria-label="Хасах">✕</button></div>`).join('');
+  $('addKid').style.display=stay.kids.length<MAXKID?'block':'none'; kidPrices();
+}
+function kidSet(i){
+  const v=$('kn'+i).value.trim(), n=parseInt(v), u=$('ku'+i);
+  $('kn'+i).placeholder=u.value==='m'?'Сар':'Нас';
+  stay.kids[i]=v!==''&&n>=0&&n<=(u.value==='m'?35:17)&&!(u.value==='y'&&n===0)?u.value+n:'';
+  kidPrices(); refresh();
+}
+function kidPrices(){
+  stay.kids.forEach((a,i)=>{const e=$('kp'+i); if(!e)return; const zero=$('kn'+i).value==='0'&&$('ku'+i).value==='y';
+    e.textContent=!a?(zero?'«сар» сонгоно уу':'Насыг бичнэ үү'):isAdultAge(a)?'Том хүний үнэ':mny(rates[kidTier(a)]); e.classList.toggle('no',!a);});
+}
+function build(){
+  const days=+$('f-valid').value, exp=new Date(); exp.setDate(exp.getDate()+days);
+  const base=type==='gift'?amt:type==='stay'?stayPrice(stay):0;
+  const free=type==='voucher'||(admin&&$('f-free').checked);
+  const sur=free?0:Math.round(base*SUR[days]/100);
+  const c={type,amount:base,surcharge:sur,paidAmount:free?0:base+sur,free,validDays:days,
+    from:$('f-from').value.trim(),message:$('f-msg').value.trim(),hideAmount:$('f-hide').checked,
+    expiryDate:exp.toISOString(),useCount:admin?$('f-uses').value:'1',usedTimes:0,status:'pending',createdAt:new Date().toISOString()};
+  if(type==='stay')c.stay=JSON.parse(JSON.stringify(stay));
+  if(type==='voucher')c.discount=pct;
+  return c;
+}
+function refresh(){
+  ['nights','adults'].forEach(k=>$('v-'+k).textContent=stay[k]); $('v-kids').textContent=stay.kids.length||''; kidPrices();
+  const c=build(); $('preview').innerHTML=cardHTML(c);
+  $('adminOpts').style.display=admin?'block':'none'; $('tyVoucher').style.display=admin?'block':'none';
+  const s=$('sum'); s.style.display=type==='voucher'?'none':'block';
+  const q=type==='stay'?stayCalc(stay):null;
+  s.innerHTML=(q?q.lines.map(l=>`<div class="sumr"><span>${l.t}</span><span>${mny(l.v)}</span></div>`).join('')+`<div class="sumr n"><span>1 хоног</span><span>${mny(q.night)}</span></div>`:'')+(c.surcharge?`<div class="sumr"><span>${type==='stay'?stay.nights+' хоног':'Картын дүн'}</span><span>${mny(c.amount)}</span></div><div class="sumr"><span>Хугацааны нэмэгдэл ${SUR[c.validDays]}%</span><span>${mny(c.surcharge)}</span></div>`:'')
+    +`<div class="sumr ${c.surcharge?'t':''}" style="${c.surcharge?'':'font-size:21px;color:var(--gold2)'}"><span>${q&&!c.surcharge?stay.nights+' хоног, төлөх дүн':'Төлөх дүн'}</span><span>${c.free?'Үнэгүй':mny(c.paidAmount)}</span></div>`;
+  $('payBtn').textContent=admin?'✓ Карт үүсгэх':'Төлбөр төлөх';
+}
+function rnd(n){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint32Array(n);crypto.getRandomValues(a);return Array.from(a,x=>A[x%A.length]).join('');}
+async function genCode(){let c;do{c=rnd(4)+'-'+rnd(4);}while(await rd('codes/'+c)!=null);return c;}
+function payRef(){const n=new Date(),p=x=>String(x).padStart(2,'0');return 'GT'+p(n.getMonth()+1)+p(n.getDate())+rnd(4);}
+
+async function submitOrder(){
+  const c=build();
+  if(type==='stay'&&stay.kids.some(a=>!a)){const i=stay.kids.findIndex(a=>!a);alert((i+1)+'-р хүүхдийн насыг бичнэ үү');$('kn'+i).focus();return;}
+  if(type!=='voucher'&&c.amount<1000){alert('Дүнгээ оруулна уу');return;}
+  if(admin){ // удирдлага: шууд идэвхтэй карт
+    $('payBtn').disabled=true;
+    try{
+      c.status='active';c.approvedAt=c.createdAt;c.code=await genCode();
+      const id=db.ref('cards').push().key;
+      await db.ref().update({['cards/'+id]:c,['codes/'+c.code]:id});
+      showCard({...c,_id:id});
+    }catch(e){alert('Хадгалж чадсангүй. Интернэт, нэвтрэлтээ шалгана уу.');}
+    $('payBtn').disabled=false; return;
   }
+  c.payRef=payRef(); order=c; orderId=null;
+  $('pm-amt').textContent=mny(c.paidAmount);
+  $('pm-desc').textContent=c.type==='stay'?c.stay.nights+' хоног · '+stayTxt(c.stay):'Бэлгийн карт';
+  $('pm-ref').textContent=c.payRef; $('pm-acc').textContent='…'; openModal('payModal');
+  $('pm-acc').textContent=await rdSafe('settings/account')||'Данс тохируулаагүй байна';
 }
 
-function selDiscount(pct, tile){
-  selDiscount_=pct;
-  document.querySelectorAll('#voucherSection .amt-tile').forEach(t=>t.classList.remove('sel'));
-  tile.classList.add('sel');
-  document.getElementById('prev-val').textContent=pct+'%';
-  document.getElementById('prev-badge').textContent='Discount Voucher';
-  document.getElementById('prev-val-lbl').textContent='Хөнгөлөлт';
-}
-
-let selAmt_=400000, pendingCard=null, verifyCode_=null;
-
-// NAV
-function showPage(id,el){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.np').forEach(p=>p.classList.remove('active'));
-  document.getElementById('page-'+id).classList.add('active');
-  if(el)el.classList.add('active');
-  if(id==='admin')refreshAdmin();
-  updatePendingDot();
-}
-
-async function updatePendingDot(){
-  const allC=await getCards();
-  const n=allC.filter(c=>c.status==='pending').length;
-  const dot=document.getElementById('pendingDot');
-  dot.classList.toggle('show',n>0);
-}
-
-// AMOUNTS
-function selAmt(amt,tile){
-  selAmt_=amt;
-  document.querySelectorAll('.amt-tile').forEach(t=>t.classList.remove('sel'));
-  document.getElementById('customTile').classList.remove('sel');
-  document.getElementById('customInp').style.display='none';
-  tile.classList.add('sel');
-  refreshPreview();
-}
-function selCustom(){
-  document.querySelectorAll('.amt-tile').forEach(t=>t.classList.remove('sel'));
-  document.getElementById('customTile').classList.add('sel');
-  const inp=document.getElementById('customInp');
-  inp.style.display='block'; inp.focus();
-}
-function customChanged(){
-  selAmt_=parseInt(document.getElementById('customInp').value)||0;
-  refreshPreview();
-}
-
-// PREVIEW
-function refreshPreview(){
-  const rec=document.getElementById('f-rec').value;
-  const msg=document.getElementById('f-msg').value;
-  const days=parseInt(document.getElementById('f-valid').value);
-  const exp=new Date(); exp.setDate(exp.getDate()+days);
-  document.getElementById('prev-val').textContent=selAmt_?selAmt_.toLocaleString()+'₮':'—';
-  document.getElementById('prev-rec').textContent=rec||'';
-  document.getElementById('prev-exp').textContent='Хүчинтэй: '+exp.toLocaleDateString('mn-MN');
-  const msgBox=document.getElementById('prev-msg-box');
-  if(msg){msgBox.style.display='block';msgBox.textContent='"'+msg+'"';}
-  else{msgBox.style.display='none';}
-}
-
-// CODE GEN
-async function genCode(){
-  const allCards=await getCards();
-  const used=allCards.map(c=>c.code);
-  let code;
-  do {
-    const a=Math.random().toString(36).substring(2,6).toUpperCase();
-    const b=Math.random().toString(36).substring(2,6).toUpperCase();
-    code=a+'-'+b;
-  } while(used.includes(code));
-  return code;
-}
-
-// Гүйлгээний утга үүсгэх (картын кодоос ТУСДАА — огноо+цаг+random)
-function genPayRef(){
-  const now=new Date();
-  const d=now.getFullYear().toString().slice(2)
-    +String(now.getMonth()+1).padStart(2,'0')
-    +String(now.getDate()).padStart(2,'0');
-  const t=String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
-  const r=Math.random().toString(36).substring(2,5).toUpperCase();
-  return 'GT-'+d+'-'+t+r;
-}
-
-// PAYMENT
-async function startPayment(){
-  if(!window.firebaseReady){alert('Түр хүлээнэ үү, систем ачаалж байна...');return;}
-  const s=await getSett();
-  const days=parseInt(document.getElementById('f-valid').value);
-  const exp=new Date(); exp.setDate(exp.getDate()+days);
-
-  if(cardType==='voucher'){
-    // Эрхийн бичиг — төлбөргүй, admin шууд үүсгэнэ
-    pendingCard={
-      code: await genCode(),
-      payRef: genPayRef(),
-      type: 'voucher',
-      discount: selDiscount_,
-      amount: 0,
-      recipient: document.getElementById('f-rec').value,
-      message: document.getElementById('f-msg').value,
-      expiryDate: exp.toISOString(),
-      useCount: document.getElementById('f-uses').value,
-      usedTimes: 0, status: 'pending',
-      createdAt: new Date().toISOString()
-    };
-    document.getElementById('pm-amt').textContent=selDiscount_+'% Хөнгөлөлт';
-    document.getElementById('pm-desc').textContent='Гурван Тоорой эрхийн бичиг'+(pendingCard.recipient?' — '+pendingCard.recipient:'');
-    document.getElementById('pm-acc').textContent=s.account;
-    document.getElementById('pm-ref').textContent=pendingCard.payRef;
-    openModal('payModal');
-    return;
+/* ================= ТӨЛБӨР ================= */
+// Захиалгыг банкны апп нээхээс ӨМНӨ хадгална. Зочин буцаж ирээгүй ч захиалга алдагдахгүй.
+let saving=null;
+function saveOrder(){
+  if(orderId)return Promise.resolve(orderId);
+  if(!saving){
+    const r=db.ref('cards').push(), id=r.key, o=order;
+    saving=r.set(o).then(()=>{orderId=id;const l=myIds();l.unshift(id);setMyIds(l);watch(id);return id;}).finally(()=>{saving=null;});
   }
-
-  if(!selAmt_||selAmt_<1000){alert('Дүн сонгоно уу');return;}
-  pendingCard={
-    code: await genCode(),
-    payRef: genPayRef(),
-    type: 'gift',
-    amount: selAmt_,
-    recipient: document.getElementById('f-rec').value,
-    message: document.getElementById('f-msg').value,
-    expiryDate: exp.toISOString(),
-    useCount: document.getElementById('f-uses').value,
-    usedTimes: 0, status: 'pending',
-    createdAt: new Date().toISOString()
-  };
-  document.getElementById('pm-amt').textContent=selAmt_.toLocaleString()+'₮';
-  document.getElementById('pm-desc').textContent='Гурван Тоорой бэлгийн карт'+(pendingCard.recipient?' — '+pendingCard.recipient:'');
-  document.getElementById('pm-acc').textContent=s.account||'Тохиргоонд данс оруулна уу';
-  document.getElementById('pm-ref').textContent=pendingCard.payRef;
-  openModal('payModal');
+  return saving;
 }
-
-function openInSafari(){
-  // Safari deep link - forces open in Safari on iOS
-  const url = window.location.href;
-  window.location.href = 'x-safari-' + url;
-  setTimeout(() => {
-    // Fallback: copy link and tell user
-    navigator.clipboard.writeText(url).then(() => {
-      alert('Линк хуулагдлаа! Safari-г нээгээд хаягийн мөрөнд буулгана уу.');
-    }).catch(() => {
-      alert('Safari-г нээгээд дараах хаягийг оруулна уу:\n\n' + url);
-    });
-  }, 1000);
+const inApp=()=>/FBAN|FBAV|Instagram|Messenger|Line\/|Twitter|MicroMessenger/i.test(navigator.userAgent||'');
+async function openBank(b){
+  if(inApp()){$('inAppMsg').textContent=/iPhone|iPad/i.test(navigator.userAgent)?'Доод талын хуваалцах товч → «Safari-д нээх».':'Дээд талын ⋮ → «Chrome-д нээх».';openModal('inAppModal');return;}
+  try{await saveOrder();}catch(e){alert('Захиалга хадгалагдсангүй. Интернэтээ шалгаад дахин дарна уу.');return;}
+  const acc=encodeURIComponent($('pm-acc').textContent), q=`transfer?account=${acc}&amount=${order.paidAmount}&description=${encodeURIComponent(order.payRef)}`;
+  location.href={khanbank:'khanbank',tdb:'tdbpay',golomt:'golomt',state:'statebank',mbank:'mbank',xacbank:'xacbank'}[b]+'://'+q;
 }
-
-function isInAppBrowser(){
-  const ua=navigator.userAgent||'';
-  return /FBAN|FBAV|Instagram|Messenger|Line|Twitter|MicroMessenger/i.test(ua);
-}
-
-async function openBank(bank){
-  if(isInAppBrowser()){
-    const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const isAndroid=/Android/i.test(navigator.userAgent);
-    let guide='';
-    if(isIOS) guide='📱 Доод талын <strong>⬜ товч → "Safari-д нээх"</strong> дарна уу';
-    else if(isAndroid) guide='📱 Дээд талын <strong>⋮ → "Chrome-д нээх"</strong> дарна уу';
-    else guide='📱 Браузерийнхаа <strong>"Гадаад браузерт нээх"</strong> товчийг дарна уу';
-
-    document.getElementById('inAppMsg').innerHTML=guide;
-    document.getElementById('inAppModal').classList.add('open');
-    return;
-  }
-  const s=await getSett();
-  const amt=selAmt_;
-  const ref=encodeURIComponent(pendingCard.payRef);
-  const acc=s.account;
-  const links={
-    khanbank: `khanbank://transfer?account=${acc}&amount=${amt}&description=${ref}`,
-    tdb:      `tdbpay://transfer?account=${acc}&amount=${amt}&description=${ref}`,
-    golomt:   `golomt://transfer?account=${acc}&amount=${amt}&description=${ref}`,
-    state:    `statebank://transfer?account=${acc}&amount=${amt}&description=${ref}`,
-    mbank:    `mbank://transfer?account=${acc}&amount=${amt}&description=${ref}`,
-    xacbank:  `xacbank://transfer?account=${acc}&amount=${amt}&description=${ref}`,
-  };
-  window.location.href=links[bank]||links.khanbank;
-  setTimeout(()=>{window.location.href='https://www.khanbank.com';},1500);
-}
-
 async function confirmPay(){
-  if(!pendingCard)return;
-  const savedId = await window.fbSaveCard(pendingCard);
-  const savedCard = {...pendingCard, _id: savedId};
-  closeModal('payModal');
-
-  // Хүлээгдэж байна дэлгэц харуулна
-  document.getElementById('pcp-val').textContent=pendingCard.amount.toLocaleString()+'₮';
-  document.getElementById('pcp-code').textContent='••••-••••';
-  document.getElementById('pcp-rec').textContent=pendingCard.recipient||'';
-  document.getElementById('pcp-exp').textContent='Хүчинтэй: '+new Date(pendingCard.expiryDate).toLocaleDateString('mn-MN');
-  document.getElementById('pcp-ref').textContent=pendingCard.payRef;
-  openModal('pendingModal');
-  updatePendingDot();
-  pendingCard=null;
-
-  // Firebase realtime listener — менежер баталгаажуулахад автоматаар карт нээгдэнэ
-  if(savedId && window.firebaseReady){
-    const cardRef = firebase.database().ref('cards/' + savedId);
-    const listener = cardRef.on('value', (snap) => {
-      if(!snap.exists()) return;
-      const card = {...snap.val(), _id: savedId};
-      if(card.status === 'active'){
-        cardRef.off('value', listener); // listener зогсооно
-        closeModal('pendingModal');
-        showApprovedCard(card); // код нээгдсэн карт харуулна
-      }
-    });
-  }
+  $('paidBtn').disabled=true;
+  try{const id=await saveOrder();closeModal('payModal');showPending({...order,_id:id});}
+  catch(e){alert('Захиалга хадгалагдсангүй. Интернэтээ шалгаад дахин дарна уу.');}
+  $('paidBtn').disabled=false;
 }
+function showPending(c){cur=c;$('pendCard').innerHTML=cardHTML({...c,code:''});openModal('pendingModal');}
 
-// SHOW APPROVED CARD
-function showApprovedCard(card){
-  const isVoucher = card.type==='voucher';
-  document.getElementById('fc-val').textContent = isVoucher ? card.discount+'%' : card.amount.toLocaleString()+'₮';
-  document.getElementById('fc-code').textContent=card.code;
-  document.getElementById('fc-rec').textContent=card.recipient||'';
-  document.getElementById('fc-exp').textContent='Хүчинтэй: '+new Date(card.expiryDate).toLocaleDateString('mn-MN');
-  // Update badge
-  const badge = document.querySelector('#finalCard .gc-badge');
-  if(badge) badge.textContent = isVoucher ? 'Discount Voucher' : 'Gift Voucher';
-  const valLbl = document.querySelector('#finalCard .gc-val-lbl');
-  if(valLbl) valLbl.textContent = isVoucher ? 'Хөнгөлөлт' : 'Дүн';
-
-  const msgInner=document.getElementById('fc-msg-inner');
-  const msg=document.getElementById('fc-msg');
-  const valEl=document.getElementById('fc-val');
-  if(card.message){
-    msgInner.style.display='block';
-    msgInner.textContent='"'+card.message+'"';
-    msg.style.display='block';
-    msg.textContent='"'+card.message+'"';
-    valEl.style.fontSize='32px';
-  } else {
-    msgInner.style.display='none';
-    msg.style.display='none';
-    valEl.style.fontSize='42px';
-  }
-  openModal('cardModal');
+/* ================= МИНИЙ ЗАХИАЛГА ================= */
+const mine={}, watched={};
+function myIds(){try{return JSON.parse(localStorage.getItem('gt_gift_orders')||'[]');}catch(e){return [];}}
+function setMyIds(l){try{localStorage.setItem('gt_gift_orders',JSON.stringify([...new Set(l)].slice(0,10)));}catch(e){}}
+function watch(id,open){
+  if(watched[id])return; watched[id]=1; let was=null;
+  db.ref('cards/'+id).on('value',s=>{
+    if(!s.exists()){delete mine[id];if(was)setMyIds(myIds().filter(x=>x!==id));drawMine();return;}
+    const c={...s.val(),_id:id}; mine[id]=c; drawMine();
+    const ready=c.status!=='pending';
+    if((was==='pending'&&ready)||(open&&was===null)){closeModal('payModal');closeModal('pendingModal');ready?showCard(c):showPending(c);}
+    was=c.status;
+  },()=>{});
 }
-
-function copyCode(){
-  const code=document.getElementById('fc-code').textContent;
-  navigator.clipboard.writeText(code).then(()=>alert('Код хуулагдлаа: '+code));
+function drawMine(){
+  $('myOrders').innerHTML=Object.values(mine).filter(c=>new Date(c.expiryDate)>new Date()&&c.status!=='used').map(c=>`<div class="ord"><span>${c.status==='pending'?'⏳ Хүлээгдэж байна':'🎉 Карт бэлэн'} · ${esc(mainVal(c))}</span><button class="btn-outline" onclick="openMine('${c._id}')">Нээх</button></div>`).join('');
 }
+function openMine(id){const c=mine[id];if(c)c.status==='pending'?showPending(c):showCard(c);}
+const cardLink=id=>location.origin+location.pathname+'?card='+id;
 
-function saveCardImage(){
-  const card=document.getElementById('finalCard');
-  html2canvas(card,{backgroundColor:null,scale:2,useCORS:true,logging:false}).then(canvas=>{
-    const a=document.createElement('a');
-    a.download='gurvan_tooroi_gift_card.png';
-    a.href=canvas.toDataURL('image/png');
-    a.click();
-  });
+/* ================= БЭЛЭН КАРТ, ТАТАХ ================= */
+let blobP=null;
+function showCard(c){
+  cur=c; $('finalCard').innerHTML=cardHTML(c); $('finalCard').style.display='flex'; $('cardImg').style.display=$('imgHint').style.display='none';
+  openModal('cardModal'); blobP=makeImg(); blobP.catch(()=>{});
 }
+async function makeImg(){
+  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const box=document.createElement('div'); box.className='sc-wrap still'; box.style.cssText='position:fixed;left:-2000px;top:0;margin:0;--u:1px'; box.innerHTML=cardHTML(cur);
+  box.querySelector('.gc-shimmer').remove(); box.firstElementChild.style.boxShadow='none'; document.body.appendChild(box);
+  try{const cv=await html2canvas(box.firstElementChild,{backgroundColor:null,scale:3,logging:false});
+    return await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('blob')),'image/png'));
+  }finally{box.remove();}
+}
+async function downloadCard(){
+  const btn=$('dlBtn'); btn.disabled=true;
+  try{
+    const b=await blobP, name='gurvan_tooroi_card.png', f=new File([b],name,{type:'image/png'});
+    const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const u=URL.createObjectURL(b);
+    if(ios||inApp()){
+      // iPhone: «Зураг хадгалах» цэс гарна. Болохгүй бол зургийг удаан дарж хадгална
+      $('cardImg').src=u;$('cardImg').style.display='block';$('imgHint').style.display='block';$('finalCard').style.display='none';
+      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]}).catch(()=>{});
+    }else{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();}
+  }catch(e){alert('Зураг үүсгэж чадсангүй. Дэлгэцийн зураг авч хадгална уу.');}
+  btn.disabled=false;
+}
+async function copy(t,btn){
+  try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='Хуулсан ✓';setTimeout(()=>btn.textContent=o,1500);}catch(e){prompt('Хуулна уу:',t);}
+}
+const copyText=(id,b)=>copy($(id).textContent,b), copyCode=b=>copy(cur.code,b), copyOrderLink=b=>copy(cardLink(cur._id),b), copyLink=b=>copy(location.href.split('#')[0],b);
 
-// VERIFY
+/* ================= ШАЛГАХ ================= */
+let vCard=null;
+async function findCode(code){
+  if(!/^[A-Z0-9]{1,4}-[A-Z0-9]{1,4}$/.test(code))return null;
+  let id=await rdSafe('codes/'+code);
+  if(id){const c=await rdSafe('cards/'+id);return c?{...c,_id:id}:null;}
+  if(!locked||admin){try{return (await getCards()).find(c=>c.code===code)||null;}catch(e){}}
+  return null;
+}
+const maxUse=c=>c.useCount==='unlimited'?Infinity:(parseInt(c.useCount)||1);
+function state(c){return c.status==='pending'?'pending':new Date()>new Date(c.expiryDate)?'expired':(c.usedTimes||0)>=maxUse(c)?'used':'active';}
+function vShow(ok,icon,title,c){
+  $('verifyRes').className='vr show '+(ok?'vr-ok':'vr-err'); $('vr-icon').textContent=icon; $('vr-title').textContent=title;
+  if(!c){$('vr-tbl').innerHTML='';return;}
+  const r=[], hide=c.hideAmount&&!admin;
+  if(c.type==='stay')r.push(['Эрх',c.stay.nights+' хоног'],['Хүн, өрөө',stayTxt(c.stay)]);
+  if(c.type==='voucher')r.push(['Хөнгөлөлт',c.discount+'%']); else r.push(['Дүн',hide?'Нууцалсан':mny(c.amount)]);
+  if(c.from)r.push(['Хэнээс',c.from]); if(c.recipient)r.push(['Хэнд',c.recipient]);
+  r.push(['Дуусах огноо',dstr(c.expiryDate)],['Ашигласан',(c.usedTimes||0)+' / '+(c.useCount==='unlimited'?'∞':c.useCount)]);
+  $('vr-tbl').innerHTML=r.map(x=>`<tr><td>${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('');
+}
 async function doVerify(){
-  const input=document.getElementById('v-code').value.trim().toUpperCase();
-  const res=document.getElementById('verifyRes');
-  const useBtn=document.getElementById('useBtn');
-  res.className='vr show'; useBtn.style.display='none'; verifyCode_=null;
-
-  if(!input){
-    res.classList.add('vr-err');
-    document.getElementById('vr-icon').textContent='❌';
-    document.getElementById('vr-title').textContent='Код оруулна уу';
-    document.getElementById('vr-tbl').innerHTML=''; return;
-  }
-  const allCards=await getCards();
-  const card=allCards.find(c=>c.code===input);
-  if(!card){
-    res.classList.add('vr-err');
-    document.getElementById('vr-icon').textContent='🔍';
-    document.getElementById('vr-title').textContent='Карт олдсонгүй';
-    document.getElementById('vr-tbl').innerHTML='<tr><td colspan="2" style="text-align:center;color:var(--text)">Бүртгэлд энэ код байхгүй</td></tr>'; return;
-  }
-  if(card.status==='pending'){
-    res.classList.add('vr-err');
-    document.getElementById('vr-icon').textContent='⏳';
-    document.getElementById('vr-title').textContent='Баталгаажаагүй байна';
-    document.getElementById('vr-tbl').innerHTML='<tr><td colspan="2" style="text-align:center;color:var(--text)">Энэ карт менежерийн баталгаажуулалт хүлээж байна</td></tr>'; return;
-  }
-  const now=new Date(), exp=new Date(card.expiryDate);
-  const max=card.useCount==='unlimited'?Infinity:parseInt(card.useCount);
-  if(now>exp){
-    res.classList.add('vr-err');
-    document.getElementById('vr-icon').textContent='⏰';
-    document.getElementById('vr-title').textContent='Хугацаа дууссан';
-    document.getElementById('vr-tbl').innerHTML=drows(card); return;
-  }
-  if(card.usedTimes>=max){
-    res.classList.add('vr-err');
-    document.getElementById('vr-icon').textContent='🚫';
-    document.getElementById('vr-title').textContent='Ашиглагдсан карт';
-    document.getElementById('vr-tbl').innerHTML=drows(card); return;
-  }
-  res.classList.add('vr-ok');
-  document.getElementById('vr-icon').textContent='✅';
-  document.getElementById('vr-title').textContent='Хүчинтэй карт';
-  document.getElementById('vr-tbl').innerHTML=drows(card);
-  verifyCode_=card.code; useBtn.style.display='block';
+  const code=$('v-code').value.trim().toUpperCase(); $('useBtn').style.display='none'; vCard=null; if(!code)return;
+  const c=await findCode(code); if(!c){vShow(false,'🔍','Карт олдсонгүй');return;}
+  const s=state(c);
+  if(s==='pending')return vShow(false,'⏳','Баталгаажаагүй байна');
+  if(s==='expired')return vShow(false,'⏰','Хугацаа дууссан',c);
+  if(s==='used')return vShow(false,'🚫','Ашиглагдсан карт',c);
+  vCard=c; vShow(true,'✅','Хүчинтэй карт',c);
+  $('useBtn').textContent=admin?'✓ Ашигласан болгох':'🔐 Ажилтан нэвтэрч ашигласан болгох'; $('useBtn').style.display='block';
 }
-
-function drows(c){
-  const exp=new Date(c.expiryDate).toLocaleDateString('mn-MN');
-  const ml=c.useCount==='unlimited'?'∞':c.useCount;
-  const isVoucher=c.type==='voucher';
-  return `<tr><td>${isVoucher?'Хөнгөлөлт':'Дүн'}</td><td>${isVoucher?c.discount+'%':c.amount.toLocaleString()+'₮'}</td></tr>
-  <tr><td>Хүлээн авагч</td><td>${c.recipient||'—'}</td></tr>
-  <tr><td>Дуусах огноо</td><td>${exp}</td></tr>
-  <tr><td>Ашигласан / Нийт</td><td>${c.usedTimes} / ${ml}</td></tr>`;
-}
-
 async function doMarkUsed(){
-  if(!verifyCode_)return;
-  const allCards=await getCards();
-  const card=allCards.find(c=>c.code===verifyCode_);
-  if(!card)return;
-  card.usedTimes=(card.usedTimes||0)+1;
-  const max=card.useCount==='unlimited'?Infinity:parseInt(card.useCount);
-  if(card.usedTimes>=max)card.status='used';
-  await window.fbUpdateCard(card._id, {usedTimes:card.usedTimes, status:card.status});
-  document.getElementById('useBtn').style.display='none';
-  document.getElementById('vr-icon').textContent='✅';
-  document.getElementById('vr-title').textContent='Амжилттай ашигласан болгов!';
-  document.getElementById('vr-tbl').innerHTML=drows(card);
-  verifyCode_=null;
+  if(!vCard)return;
+  if(!admin){toVerify=true;showPage('admin');return;}
+  if(!confirm('Энэ картыг ашигласан болгох уу?'))return;
+  try{
+    const c={...await rd('cards/'+vCard._id),_id:vCard._id};
+    if(state(c)!=='active'){doVerify();return;}
+    c.usedTimes=(c.usedTimes||0)+1; if(c.usedTimes>=maxUse(c))c.status='used';
+    await db.ref('cards/'+c._id).update({usedTimes:c.usedTimes,status:c.status,lastUsedAt:new Date().toISOString()});
+    vCard=null; $('useBtn').style.display='none'; vShow(true,'✅','Ашигласан болголоо',c);
+  }catch(e){alert('Хадгалж чадсангүй. Интернэт, нэвтрэлтээ шалгана уу.');}
 }
 
-// ADMIN PIN
-function pinNav(el,idx){
-  if(el.value.length===1&&idx<3)document.querySelectorAll('.pin-box')[idx+1].focus();
-  if(idx===3&&el.value.length===1)checkPin();
+/* ================= НЭВТРЭЛТ ================= */
+// Firebase-ийн дүрэм хаалттай бол имэйл+нууц үг, нээлттэй хэвээр бол хуучин PIN асууна.
+async function checkLock(){
+  try{await db.ref('settings/pin').get();locked=false;}catch(e){locked=true;}
+  $('pinForm').style.display=locked?'none':'block'; $('mailForm').style.display=locked?'block':'none'; $('pinRow').style.display=locked?'none':'grid';
 }
-async function checkPin(){
-  const entered=Array.from(document.querySelectorAll('.pin-box')).map(p=>p.value).join('');
-  const s=await getSett();
-  if(entered===s.pin){
-    document.getElementById('pinGate').style.display='none';
-    document.getElementById('adminContent').style.display='block';
-    refreshAdmin(); loadSettForm();
-  } else {
-    const e=document.getElementById('pinErr'); e.classList.add('show');
-    document.querySelectorAll('.pin-box').forEach(p=>{p.value='';p.style.borderColor='rgba(180,60,60,.5)';});
-    document.querySelectorAll('.pin-box')[0].focus();
-    setTimeout(()=>{e.classList.remove('show');document.querySelectorAll('.pin-box').forEach(p=>p.style.borderColor='');},2200);
-  }
+auth.onAuthStateChanged(async u=>{
+  if(!u)return;
+  try{await rd('settings/pin');await getCards();$('pinRow').style.display='none';enter();}catch(e){await auth.signOut();gateErr('Энэ имэйлд эрх алга');}
+});
+function gateErr(m){$('gateErr').textContent=m;$('gateErr').classList.add('show');}
+async function pinLogin(){
+  const p=await rdSafe('settings/pin'); 
+  if($('pin').value===String(p||'1234')){enter();}else gateErr('Буруу PIN');
+  $('pin').value='';
 }
-function lockAdmin(){
-  document.getElementById('pinGate').style.display='block';
-  document.getElementById('adminContent').style.display='none';
-  document.querySelectorAll('.pin-box').forEach(p=>p.value='');
+async function mailLogin(){
+  $('gateErr').classList.remove('show');
+  try{await auth.signInWithEmailAndPassword($('lg-mail').value.trim(),$('lg-pass').value);}
+  catch(e){gateErr(e.code==='auth/network-request-failed'?'Интернэтээ шалгана уу':'Имэйл эсвэл нууц үг буруу');}
+  $('lg-pass').value='';
+}
+function enter(){
+  admin=true; $('gate').style.display='none'; $('adminContent').style.display='block'; $('navAdmin').style.display='block';document.body.classList.add('adm'); $('gateErr').classList.remove('show');
+  refresh(); refreshAdmin();
+  if(toVerify){toVerify=false;showPage('verify');doVerify();}
+}
+async function logout(){
+  admin=false; if(auth.currentUser)await auth.signOut();
+  $('gate').style.display='block'; $('adminContent').style.display='none'; $('f-free').checked=false; $('f-uses').value='1';
+  $('verifyRes').className='vr'; vCard=null; if(type==='voucher')setType('gift'); refresh(); checkLock();
 }
 
-// ADMIN TABS
-function switchAdminTab(name,el){
-  document.querySelectorAll('.at').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('.at-content').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active');
-  document.getElementById('tab-'+name).classList.add('active');
-}
-
-// ADMIN REFRESH
+/* ================= УДИРДЛАГА ================= */
+let list=[];
 async function refreshAdmin(){
-  const cards=await getCards();
-  const now=new Date();
-  const pending=cards.filter(c=>c.status==='pending');
-  const active=cards.filter(c=>{
-    if(c.status==='pending')return false;
-    const exp=new Date(c.expiryDate);
-    const max=c.useCount==='unlimited'?Infinity:parseInt(c.useCount);
-    return now<=exp&&c.usedTimes<max;
-  });
-  const revenue=cards.filter(c=>c.status!=='pending').reduce((s,c)=>s+c.amount,0);
-
-  document.getElementById('s-total').textContent=cards.length;
-  document.getElementById('s-pending').textContent=pending.length;
-  document.getElementById('s-active').textContent=active.length;
-  document.getElementById('s-revenue').textContent=revenue>=1000000?(revenue/1000000).toFixed(1)+'M₮':revenue.toLocaleString()+'₮';
-
-  const pcnt=document.getElementById('pendingCnt');
-  pcnt.textContent=pending.length;
-  pcnt.style.display=pending.length?'inline-block':'none';
-
-  // PENDING TABLE
-  const ptbody=document.getElementById('pendingTbody');
-  if(!pending.length){
-    ptbody.innerHTML='<tr><td colspan="5"><div class="empty-state">Хүлээгдэж байгаа захиалга байхгүй</div></td></tr>';
-  } else {
-    ptbody.innerHTML=cards.map((c,i)=>{
-      if(c.status!=='pending')return '';
-      const d=new Date(c.createdAt).toLocaleDateString('mn-MN');
-      return `<tr>
-        <td style="font-size:12px">${d}</td>
-        <td style="color:var(--gold);font-family:'Playfair Display',serif;font-size:16px">${c.amount.toLocaleString()}₮</td>
-        <td>${c.recipient||'—'}</td>
-        <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--gold2)">${c.payRef||'—'}</td>
-        <td style="display:flex;gap:6px">
-          <button class="btn-approve" onclick="approveCard('${c._id}')">✓ Баталгаажуулах</button>
-          <button class="btn-danger" onclick="delCard('${c._id}')">✕</button>
-        </td>
-      </tr>`;
-    }).join('');
-  }
-
-  // ALL TABLE
-  const atbody=document.getElementById('allTbody');
-  if(!cards.length){
-    atbody.innerHTML='<tr><td colspan="7"><div class="empty-state">Карт байхгүй</div></td></tr>';
-  } else {
-    atbody.innerHTML=cards.slice().reverse().map((c,ri)=>{
-      const realIdx=cards.length-1-ri;
-      const exp=new Date(c.expiryDate);
-      const max=c.useCount==='unlimited'?Infinity:parseInt(c.useCount);
-      let bdg,lbl;
-      if(c.status==='pending'){bdg='b-pending';lbl='Хүлээгдэж байна';}
-      else if(now>exp){bdg='b-expired';lbl='Дууссан';}
-      else if(c.usedTimes>=max){bdg='b-used';lbl='Ашигласан';}
-      else{bdg='b-active';lbl='Идэвхтэй';}
-      const codeDisp=c.status==='pending'?'<span style="color:rgba(196,212,191,.3)">••••-••••</span>':
-        `<span style="font-family:'Space Mono',monospace;letter-spacing:2px;color:var(--gold);font-size:12px">${c.code}</span>`;
-      return `<tr>
-        <td>${codeDisp}</td>
-        <td>${c.amount.toLocaleString()}₮</td>
-        <td>${c.recipient||'—'}</td>
-        <td style="font-size:12px">${exp.toLocaleDateString('mn-MN')}</td>
-        <td style="text-align:center">${c.usedTimes}/${c.useCount==='unlimited'?'∞':c.useCount}</td>
-        <td><span class="bdg ${bdg}">${lbl}</span></td>
-        <td><button class="btn-danger" onclick="delCard('${c._id}')">✕</button></td>
-      </tr>`;
-    }).join('');
-  }
+  if(!admin)return;
+  try{list=await getCards();}catch(e){alertA('Өгөгдөл уншиж чадсангүй','err');return;}
+  // Хуучин картын кодыг хайлтын жагсаалтад нэмнэ
+  const codes=await rdSafe('codes')||{}, up={};
+  list.forEach(c=>{if(c.code&&c.status!=='pending'&&!codes[c.code])up['codes/'+c.code]=c._id;});
+  if(Object.keys(up).length)await db.ref().update(up).catch(()=>{});
+  list.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  const pend=list.filter(c=>state(c)==='pending'), rest=list.filter(c=>state(c)!=='pending');
+  $('s-pending').textContent=pend.length; $('s-active').textContent=rest.filter(c=>state(c)==='active').length;
+  $('s-revenue').textContent=mny(rest.reduce((s,c)=>s+paid(c),0)); $('s-free').textContent=rest.filter(c=>c.free).length;
+  $('pendingDot').classList.toggle('show',pend.length>0);
+  $('cardList').innerHTML=(pend.length?`<div class="lh">Хүлээгдэж байгаа</div>`+pend.map(item).join(''):'')+`<div class="lh">Бүх карт</div>`+(rest.map(item).join('')||'<div class="empty-state">Карт байхгүй</div>');
 }
-
-async function approveCard(id){
-  const cards=await getCards();
-  const card=cards.find(c=>c._id===id);
-  if(!card)return;
-  await window.fbUpdateCard(id, {status:'active', approvedAt:new Date().toISOString()});
-  card.status='active';
+const paid=c=>c.paidAmount!=null?c.paidAmount:(c.amount||0);
+function item(c){
+  const s=state(c), B={pending:['b-pending','Хүлээгдэж байна'],active:['b-active','Идэвхтэй'],used:['b-used','Ашигласан'],expired:['b-expired','Дууссан']}[s];
+  const l=[c.type==='stay'?stayTxt(c.stay)+' · '+mny(c.amount):'', c.type==='voucher'?'':c.free?'Үнэгүй':'Төлөх: '+mny(paid(c))+(c.surcharge?' (нэмэгдэл '+mny(c.surcharge)+')':''),
+    c.from?'Хэнээс: '+c.from:'', c.recipient?'Хэнд: '+c.recipient:'', String(c.useCount)!=='1'?'⚠ Хэрэглэх тоо: '+(c.useCount==='unlimited'?'хязгааргүй':c.useCount):'',
+    s==='pending'?'Утга: '+(c.payRef||'—'):'', dstr(c.createdAt)+' – '+dstr(c.expiryDate)].filter(Boolean);
+  return `<div class="item ${s==='pending'?'p':''}"><div class="l1"><span>${esc(mainVal(c))}</span><span class="bdg ${B[0]}">${B[1]}</span></div>
+  ${s!=='pending'?`<div class="cd">${esc(c.code||'')}</div>`:''}<div class="l2">${l.map(esc).join('<br>')}</div>
+  <div class="l3">${s==='pending'?`<button class="btn-approve" onclick="approve('${c._id}')">✓ Төлбөр орсон, баталгаажуулах</button>`:`<button class="btn-outline" onclick="showCard(list.find(x=>x._id==='${c._id}'))">Карт харах</button>`}<button class="btn-danger" onclick="delCard('${c._id}')">Устгах</button></div></div>`;
+}
+async function approve(id){
+  const c=list.find(x=>x._id===id); if(!c)return;
+  try{
+    const code=c.code||await genCode(), at=new Date().toISOString();
+    await db.ref().update({['cards/'+id+'/code']:code,['cards/'+id+'/status']:'active',['cards/'+id+'/approvedAt']:at,['codes/'+code]:id});
+    showCard({...c,code,status:'active'});
+  }catch(e){alertA('Баталгаажуулж чадсангүй','err');}
   refreshAdmin();
-  updatePendingDot();
-  showAdminAlert('Карт баталгаажлаа ✓ — Код: '+card.code,'ok');
-  showApprovedCard(card);
 }
-
-async function delCard(id){
-  if(!confirm('Устгах уу?'))return;
-  await window.fbDeleteCard(id);
-  refreshAdmin(); updatePendingDot();
-}
-
+async function rm(cs){const u={};cs.forEach(c=>{u['cards/'+c._id]=null;if(c.code)u['codes/'+c.code]=null;});if(cs.length)await db.ref().update(u);}
+async function delCard(id){if(!confirm('Энэ картыг бүрмөсөн устгах уу?'))return;await rm(list.filter(c=>c._id===id));refreshAdmin();}
 async function clearOld(){
-  const cards=await getCards(), now=new Date();
-  const toDelete=cards.filter(c=>{
-    if(c.status==='pending')return false;
-    const exp=new Date(c.expiryDate);
-    const max=c.useCount==='unlimited'?Infinity:parseInt(c.useCount);
-    return now>exp||c.usedTimes>=max;
-  });
-  for(const c of toDelete) await window.fbDeleteCard(c._id);
-  refreshAdmin(); updatePendingDot();
-  showAdminAlert(toDelete.length+' карт устгагдлаа','ok');
+  const o=list.filter(c=>['used','expired'].includes(state(c))); if(!o.length){alertA('Дууссан карт алга','ok');return;}
+  if(!confirm(o.length+' ашигласан, дууссан картыг бүрмөсөн устгах уу?'))return; await rm(o);refreshAdmin();
 }
-
-async function exportCSV(){
-  const cards=await getCards();
-  if(!cards.length){showAdminAlert('Карт байхгүй','err');return;}
-  const hdr='Код,Дүн,Хүлээн авагч,Дуусах огноо,Ашигласан,Нийт,Статус';
-  const rows=cards.map(c=>[c.code,c.amount,c.recipient||'',new Date(c.expiryDate).toLocaleDateString('mn-MN'),c.usedTimes,c.useCount,c.status].join(','));
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['\ufeff'+[hdr,...rows].join('\n')],{type:'text/csv;charset=utf-8'}));
-  a.download='gurvan_tooroi_'+new Date().toISOString().slice(0,10)+'.csv';
-  a.click();
+function exportCSV(){
+  const q=v=>{v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+  const rows=[['Код','Төрөл','Утга','Дэлгэрэнгүй','Картын дүн','Төлсөн','Хэнээс','Хэнд','Үүссэн','Дуусах','Ашигласан','Нийт','Төлөв','Гүйлгээний утга'],
+    ...list.map(c=>[c.status==='pending'?'':c.code,c.type||'gift',mainVal(c),c.type==='stay'?stayTxt(c.stay):'',c.amount,c.status==='pending'?0:paid(c),c.from,c.recipient,dstr(c.createdAt),dstr(c.expiryDate),c.usedTimes,c.useCount,state(c),c.payRef])];
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='gurvan_tooroi_cards.csv'; a.click();
 }
-
-async function doManualCreate(){
-  const amt=parseInt(document.getElementById('mc-amt').value);
-  if(!amt||amt<1000){alert('Дүн оруулна уу');return;}
-  const days=parseInt(document.getElementById('mc-days').value)||365;
-  const exp=new Date(); exp.setDate(exp.getDate()+days);
-  const card={code:await genCode(),amount:amt,recipient:document.getElementById('mc-rec').value,message:'',expiryDate:exp.toISOString(),useCount:document.getElementById('mc-uses').value,usedTimes:0,status:'active',createdAt:new Date().toISOString()};
-  await window.fbSaveCard(card);
-  refreshAdmin(); updatePendingDot();
-  showAdminAlert('Карт үүслээ: '+card.code,'ok');
-  showApprovedCard(card);
-}
-
-function toggleSett(){
-  const p=document.getElementById('settPanel');
-  p.style.display=p.style.display==='none'?'block':'none';
-}
-async function loadSettForm(){
-  const s=await getSett();
-  document.getElementById('s-acc').value=s.account;
-  document.getElementById('s-name').value=s.name;
+async function toggleSett(){
+  const p=$('settPanel'); if(p.style.display==='block'){p.style.display='none';return;}
+  $('s-acc').value=await rdSafe('settings/account')||''; $('s-name').value=await rdSafe('settings/name')||'';
+  $('rateInputs').innerHTML=Object.keys(RATE_DEF).map(k=>`<div class="fg"><label>${RATE_LBL[k]}</label><input type="number" inputmode="numeric" id="r-${k}" value="${rates[k]}"></div>`).join('');
+  p.style.display='block';
 }
 async function saveSett(){
-  const np=document.getElementById('s-pin').value;
-  const np2=document.getElementById('s-pin2').value;
-  if(np&&np!==np2){alert('PIN таарахгүй');return;}
-  if(np&&!/^\d{4}$/.test(np)){alert('4 оронтой тоо оруулна уу');return;}
-  const s=await getSett();
-  s.account=document.getElementById('s-acc').value||s.account;
-  s.name=document.getElementById('s-name').value||s.name;
-  if(np)s.pin=np;
-  await setSett(s); showAdminAlert('Тохиргоо хадгалагдлаа ✓','ok');
+  const np=$('s-pin').value; if(np&&(np!==$('s-pin2').value||!/^\d{4}$/.test(np))){alert('PIN 4 оронтой, хоёр удаа ижил байх ёстой');return;}
+  const r={}; for(const k in RATE_DEF){const v=parseInt($('r-'+k).value);if(!(v>=0)){alert(RATE_LBL[k]+' — үнээ оруулна уу');return;}r[k]=v;}
+  const u={account:$('s-acc').value.trim(),name:$('s-name').value.trim(),rates:r}; if(np)u.pin=np;
+  try{await db.ref('settings').update(u);rates=r;$('s-pin').value=$('s-pin2').value='';$('settPanel').style.display='none';refresh();alertA('Хадгаллаа ✓','ok');}catch(e){alertA('Хадгалж чадсангүй','err');}
 }
+function alertA(m,t){const e=$('adminAlert');e.textContent=m;e.className='alert a-'+t+' show';setTimeout(()=>e.classList.remove('show'),3500);}
 
-function showAdminAlert(msg,type){
-  const el=document.getElementById('adminAlert');
-  el.textContent=msg; el.className='alert a-'+type+' show';
-  setTimeout(()=>el.classList.remove('show'),3500);
+/* ================= ЕРӨНХИЙ ================= */
+function showPage(id){
+  ['buy','verify','admin'].forEach(p=>$('page-'+p).classList.toggle('active',p===id));
+  $('navBuy').classList.toggle('active',id==='buy');$('navVerify').classList.toggle('active',id==='verify');$('navAdmin').classList.toggle('active',id==='admin');
+  window.scrollTo(0,0); if(id==='admin')refreshAdmin();
 }
-
-// MODAL
-function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
-document.querySelectorAll('.overlay').forEach(o=>{
-  o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});
-});
-
-// INIT
-document.addEventListener('DOMContentLoaded',()=>{
-  // Хуудас нээгдэхэд шууд Safari-д үсрэх
-  if(isInAppBrowser()){
-    const url = window.location.href;
-    // iOS: x-safari-https:// схемээр Safari нээнэ
-    if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
-      window.location.href = url.replace('https://', 'x-safari-https://');
-    } else {
-      // Android: intent схемээр Chrome нээнэ
-      const encoded = encodeURIComponent(url);
-      window.location.href = `intent://${url.replace('https://','')}#Intent;scheme=https;package=com.android.chrome;end`;
-    }
+function openModal(id){$(id).classList.add('open');}
+function closeModal(id){$(id).classList.remove('open');}
+(function init(){
+  if(HOL){
+    $('heroTree').innerHTML='<div class="tree">'+treeHTML('8px')+'</div>'; const g=$('garland'); g.classList.add('on');
+    g.innerHTML=Array.from({length:60},(_,i)=>`<i class="lt ${['a','b','c'][i%3]}" style="left:${i*32+10}px;top:${[3,8,11,8][i%4]}px;background:${LC[i%5]};box-shadow:0 0 9px ${LC[i%5]}"></i>`).join('');
   }
-
-  refreshPreview(); updatePendingDot();
-  document.getElementById('f-rec').addEventListener('input',refreshPreview);
-  document.getElementById('f-msg').addEventListener('input',refreshPreview);
-  document.getElementById('f-valid').addEventListener('change',refreshPreview);
-
-  // #admin hash-аар удирдлага нуугдсан байна
-  function checkHash(){
-    if(window.location.hash==='#admin'){
-      document.getElementById('adminNavBtn').style.display='block';
-      showPage('admin', document.getElementById('adminNavBtn'));
-    }
-  }
-  checkHash();
-  window.addEventListener('hashchange', checkHash);
-});
+  if(inApp()&&/Android/i.test(navigator.userAgent))location.href=`intent://${location.href.split('#')[0].replace(/^https?:\/\//,'')}#Intent;scheme=https;package=com.android.chrome;end`;
+  else if(inApp()&&/iPhone|iPad/i.test(navigator.userAgent))location.href=location.href.replace('https://','x-safari-https://');
+  refresh(); checkLock();
+  rdSafe('settings/rates').then(r=>{if(r){rates={...RATE_DEF,...r};refresh();}});
+  const q=new URLSearchParams(location.search).get('card');
+  if(q&&/^[\w-]{10,40}$/.test(q)){setMyIds([q,...myIds()]);watch(q,true);}
+  myIds().forEach(id=>watch(id));
+  const h=()=>{if(location.hash==='#admin'){$('navAdmin').style.display='block';document.body.classList.add('adm');showPage('admin');}}; h(); addEventListener('hashchange',h);
+})();
 </script>
 </body>
 </html>
